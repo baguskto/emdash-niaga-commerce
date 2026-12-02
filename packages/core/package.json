@@ -1,0 +1,105 @@
+{
+	"name": "emdash-niaga-commerce",
+	"version": "0.1.0",
+	"description": "Niaga commerce for EmDash: products with a Shopee-style variant sheet, stock reservations, cart and checkout, orders and a work queue, returns, vouchers, buyer accounts, an events outbox, email notifications, reports and an optional operator fee module. Payment, shipping and print plugins plug in through emdash-niaga-commerce-contracts.",
+	"license": "MIT",
+	"author": "Bagus Kurnianto Labamu",
+	"type": "module",
+	"sideEffects": false,
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/baguskto/emdash-niaga-commerce.git",
+		"directory": "packages/core"
+	},
+	"homepage": "https://github.com/baguskto/emdash-niaga-commerce#readme",
+	"bugs": "https://github.com/baguskto/emdash-niaga-commerce/issues",
+	"keywords": [
+		"emdash",
+		"emdash-plugin",
+		"ecommerce",
+		"commerce",
+		"indonesia",
+		"niaga",
+		"cloudflare",
+		"d1",
+		"astro"
+	],
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		},
+		"./runtime": {
+			"types": "./dist/plugin.d.ts",
+			"import": "./dist/plugin.js"
+		},
+		"./server": {
+			"types": "./dist/server/index.d.ts",
+			"import": "./dist/server/index.js"
+		},
+		"./admin": {
+			"types": "./dist/admin/index.d.ts",
+			"import": "./dist/admin/index.js"
+		},
+		"./routes/*": "./dist/routes/*",
+		"./testing": {
+			"types": "./dist/testing/index.d.ts",
+			"import": "./dist/testing/index.js"
+		},
+		"./migrations/*": "./migrations/*",
+		"./package.json": "./package.json"
+	},
+	"bin": {
+		"niaga": "./bin/niaga.mjs"
+	},
+	"files": [
+		"dist",
+		"src",
+		"migrations",
+		"bin",
+		"CHANGELOG.md",
+		"README.md",
+		"README.id.md",
+		"LICENSE"
+	],
+	"engines": {
+		"node": ">=22"
+	},
+	"scripts": {
+		"gen": "node scripts/gen-migrations.mjs",
+		"build": "node scripts/gen-migrations.mjs --check && rm -rf dist && tsc -p tsconfig.build.json",
+		"typecheck": "node scripts/gen-migrations.mjs --check && tsc -p tsconfig.json",
+		"test": "vitest run"
+	},
+	"peerDependencies": {
+		"astro": ">=7.4.0 <8",
+		"emdash": ">=1.7.0 <1.9.0",
+		"emdash-niaga-commerce-contracts": "^0.2.0",
+		"react": "^19.0.0"
+	},
+	"peerDependenciesMeta": {
+		"react": {
+			"optional": true
+		}
+	},
+	"dependencies": {
+		"pdf-lib": "^1.17.1"
+	},
+	"devDependencies": {
+		"@cloudflare/kumo": "2.19.0",
+		"@cloudflare/workers-types": "^5.20261128.1",
+		"@emdash-cms/admin": "1.7.0",
+		"@types/node": "^26.6.11",
+		"@types/react": "^19.2.0",
+		"astro": "7.4.14",
+		"emdash": "1.7.0",
+		"emdash-niaga-commerce-contracts": "workspace:^",
+		"react": "19.2.4",
+		"react-dom": "19.2.4",
+		"typescript": "^6.0.3",
+		"vitest": "^5.1.2"
+	},
+	"publishConfig": {
+		"access": "public"
+	}
+}
