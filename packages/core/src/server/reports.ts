@@ -81,7 +81,7 @@ const PAID = `o.paid_at IS NOT NULL AND o.payment_status IN ('paid', 'refunded',
 const REVENUE = "max(0, o.subtotal - o.discount)";
 const IN_SPAN = "o.paid_at >= ? AND o.paid_at <= ?";
 
-export interface Totals {
+export interface SalesTotals {
 	orders: number;
 	revenue: number;
 	averageOrder: number;
@@ -97,7 +97,7 @@ export interface Totals {
 	unpaidValue: number;
 }
 
-export async function totals(db: Db, s: Pick<Span, "start" | "end">): Promise<Totals> {
+export async function totals(db: Db, s: Pick<Span, "start" | "end">): Promise<SalesTotals> {
 	const [o, rf, rt, un] = await Promise.all([
 		first<{ orders: number; revenue: number; items: number; buyers: number; voucher_orders: number }>(
 			db,

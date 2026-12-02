@@ -37,6 +37,10 @@
 			"types": "./dist/server/index.d.ts",
 			"import": "./dist/server/index.js"
 		},
+		"./host": {
+			"types": "./dist/runtime/host.d.ts",
+			"import": "./dist/runtime/host.js"
+		},
 		"./admin": {
 			"types": "./dist/admin/index.d.ts",
 			"import": "./dist/admin/index.js"

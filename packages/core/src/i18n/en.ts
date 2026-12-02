@@ -398,4 +398,6 @@ export const en = {
 	"reports.csv.order.shipping": "Shipping paid by buyer",
 	"reports.csv.order.total": "Total paid",
 	"reports.csv.order.payment_status": "Payment status",
+
+	"fees.module_off": "The operator fee module is off for this store.",
 } as const;

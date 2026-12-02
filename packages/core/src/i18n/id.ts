@@ -400,4 +400,6 @@ export const id: Record<keyof typeof en, string> = {
 	"reports.csv.order.shipping": "Ongkir dibayar pembeli",
 	"reports.csv.order.total": "Total dibayar",
 	"reports.csv.order.payment_status": "Status bayar",
+
+	"fees.module_off": "Modul fee pengelola tidak aktif di toko ini.",
 };
