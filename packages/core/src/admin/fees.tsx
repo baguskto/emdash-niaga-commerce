@@ -2,7 +2,7 @@
  * Operator fees (super admins, only when the fee module is on): what the period billed, every transaction with its
  * frozen rates, statements (issue, mark sent or paid, void, PDF and CSV) and the rate versions.
  */
-import { useState } from "react";
+import { useState, type ReactElement } from "react";
 import { Table } from "./reports.js";
 import { api, Badge, downloadFile, Field, Head, Notice, Panel, States, useAction, useDate, useLabel, useLoad, useMoney, useQuery, useT, type Tone } from "./ui.js";
 
@@ -70,7 +70,7 @@ interface FeesData {
 
 const STATEMENT_TONE: Record<Statement["status"], Tone> = { draft: "muted", sent: "info", paid: "ok", void: "bad" };
 
-export function FeesPage() {
+export function FeesPage(): ReactElement {
 	const t = useT();
 	const label = useLabel();
 	const money = useMoney();

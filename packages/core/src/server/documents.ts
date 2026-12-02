@@ -1,13 +1,14 @@
 /**
  * OrderDocumentSource (contracts documents.ts): what the print station reads. Core gives order data and forwards the
  * carrier's LabelData, so the print station never talks to a carrier. Only paid, not cancelled orders are packable
- * (FaRaQueen audit M5); the reason for every skipped order is returned.
+ * (FaRaQueen audit M5); the reason for every skipped order is returned. `recordPrint` is the print station's only write:
+ * a printed label, recorded server side (auto print, PrintNode) instead of through the admin API.
  */
 import type { LabelData, OrderDocumentData, OrderDocumentSource, ShipmentDocumentData, ShipmentStatus, ShippingProvider } from "emdash-niaga-commerce-contracts";
 import { all, first, placeholders, run, type Db } from "./db.js";
-import { activeShipment } from "./fulfillment.js";
 import { getOrder, getOrderItems, parseAddress } from "./orders.js";
-import { orderPageUrl, originAddress } from "./checkout.js";
+import { orderPageUrl, originAddress, publicOrderUrl } from "./checkout.js";
+import { activeShipment, recordPrint } from "./fulfillment.js";
 import type { Bound } from "./providers.js";
 import type { StoreSettings } from "./settings.js";
 
@@ -30,7 +31,7 @@ export async function packable(db: Db, orderIds: string[] | number[]) {
 }
 
 /** Builds the source over a database, the store settings and a resolver for the shipping provider of a shipment. */
-export function createDocumentSource(deps: { db: () => Promise<Db> | Db; settings: () => Promise<StoreSettings> | StoreSettings; shipping: (id: string) => Promise<Bound<ShippingProvider> | null> }): OrderDocumentSource {
+export function createDocumentSource(deps: { db: () => Promise<Db> | Db; settings: () => Promise<StoreSettings> | StoreSettings; shipping: (id: string) => Promise<Bound<ShippingProvider> | null> }): Required<OrderDocumentSource> {
 	return {
 		async order(orderId) {
 			const db = await deps.db();
@@ -64,6 +65,10 @@ export function createDocumentSource(deps: { db: () => Promise<Db> | Db; setting
 				totalWeightGrams: items.reduce((n, i) => n + i.weight_grams * i.qty, 0),
 				...(o.note ? { buyerNote: o.note } : {}),
 				trackingPageUrl: orderPageUrl(settings, o.code, o.access_token),
+				publicTrackingUrl: publicOrderUrl(settings, o.code),
+				...(o.courier_code && o.courier_service
+					? { courier: { code: o.courier_code, serviceCode: o.courier_service, label: o.courier_label ?? `${o.courier_code.toUpperCase()} ${o.courier_service.toUpperCase()}` } }
+					: {}),
 				...(o.invoice_no
 					? {
 							invoice: {
@@ -97,6 +102,12 @@ export function createDocumentSource(deps: { db: () => Promise<Db> | Db; setting
 		async packable(orderIds) {
 			const r = await packable(await deps.db(), orderIds);
 			return { ok: r.ok, skipped: r.skipped.map((s) => ({ orderId: s.orderId, reason: s.reason })) };
+		},
+		async recordPrint(orderId, docKind, station, reprint) {
+			const settings = await deps.settings();
+			const id = Number(orderId);
+			if (!Number.isInteger(id) || id <= 0) return { recorded: false, reason: "not_found" };
+			return recordPrint(await deps.db(), id, docKind, { station, reprint, actor: `print:${station.trim().slice(0, 40) || "station"}`, locale: settings.locale.defaultLocale });
 		},
 	};
 }

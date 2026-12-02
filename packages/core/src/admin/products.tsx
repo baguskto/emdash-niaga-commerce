@@ -1,5 +1,5 @@
 /** Products: the list (with low stock), the Shopee-style variant sheet, photos from the EmDash media library, import. */
-import { useEffect, useMemo, useState, type ChangeEvent, type ClipboardEvent } from "react";
+import { useEffect, useMemo, useState, type ChangeEvent, type ClipboardEvent, type ReactElement } from "react";
 import { api, Badge, Field, Head, Notice, pageHref, Panel, States, useAction, useDate, useLoad, useMoney, useQuery, showModal, useSession, useT } from "./ui.js";
 
 interface ProductRow {
@@ -16,7 +16,7 @@ interface ProductRow {
 	image_url: string | null;
 }
 
-export function ProductsPage() {
+export function ProductsPage(): ReactElement {
 	const [q] = useQuery();
 	if (q.get("id")) return <ProductSheet id={Number(q.get("id"))} />;
 	if (q.get("new")) return <NewProduct />;

@@ -1,6 +1,6 @@
 {
 	"name": "emdash-niaga-commerce",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Niaga commerce for EmDash: products with a Shopee-style variant sheet, stock reservations, cart and checkout, orders and a work queue, returns, vouchers, buyer accounts, an events outbox, email notifications, reports and an optional operator fee module. Payment, shipping and print plugins plug in through emdash-niaga-commerce-contracts.",
 	"license": "MIT",
 	"author": "Bagus Kurnianto Labamu",
@@ -83,7 +83,7 @@
 	"peerDependencies": {
 		"astro": ">=7.4.0 <8",
 		"emdash": ">=1.7.0 <1.9.0",
-		"emdash-niaga-commerce-contracts": "^0.2.0",
+		"emdash-niaga-commerce-contracts": "^0.3.0",
 		"react": "^19.0.0"
 	},
 	"peerDependenciesMeta": {

@@ -297,6 +297,8 @@ export const adminEn = {
 	"settings.path_order": "Order page",
 	"settings.path_voucher": "Voucher landing",
 	"settings.path_account": "Account page",
+	"settings.path_track": "Public tracking page",
+	"settings.path_track_hint": "Order lookup with {code} and no token, printed as the QR on parcels. Empty: the order page without its token.",
 	"settings.dispatch": "Dispatch",
 	"settings.cutoff": "Ships the same day when paid before (hour)",
 	"settings.ship_days": "Ship days",

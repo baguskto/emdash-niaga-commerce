@@ -1,5 +1,5 @@
 /** Today (the work queue), the order list by work stage with bulk actions, and the order page. */
-import { Fragment, useState, type FormEvent } from "react";
+import { Fragment, useState, type FormEvent, type ReactElement } from "react";
 import { ageOf, api, Badge, Field, Head, Notice, pageHref, Panel, States, STATUS_TONE, useAction, useDate, useLabel, useLoad, useMoney, useQuery, showModal, useSession, useT } from "./ui.js";
 
 interface QueueItem {
@@ -9,7 +9,7 @@ interface QueueItem {
 	page: string;
 }
 
-export function TodayPage() {
+export function TodayPage(): ReactElement {
 	const t = useT();
 	const label = useLabel();
 	const { me, lang } = useSession();
@@ -64,7 +64,7 @@ export function TodayPage() {
 }
 
 /** Compact Today for the EmDash dashboard. */
-export function TodayWidget() {
+export function TodayWidget(): ReactElement {
 	const t = useT();
 	const label = useLabel();
 	const q = useLoad(() => api<{ items: QueueItem[] }>("queue"), []);
@@ -109,7 +109,7 @@ interface OrderRow {
 const TABS = ["needs_courier", "ready_to_print", "ready_to_ship", "shipped", "done", "problem", "awaiting_payment", "cancelled", "all"] as const;
 const BULK: Record<string, "book" | "printed" | "handover" | "packing" | null> = { needs_courier: "book", ready_to_print: "printed", ready_to_ship: "handover" };
 
-export function OrdersPage() {
+export function OrdersPage(): ReactElement {
 	const [q] = useQuery();
 	return q.get("id") ? <OrderDetail id={Number(q.get("id"))} /> : <OrderList />;
 }

@@ -106,6 +106,8 @@ export const en = {
 	"timeline.tracking": "{status}",
 	"timeline.tracking_waybill": "{status} (waybill {waybill})",
 	"timeline.handover": "Parcel handed to the courier",
+	"timeline.label_printed": "Label printed ({station})",
+	"timeline.label_reprinted": "Label reprinted, copy {copy} ({station})",
 	"timeline.return_opened": "Return opened: {reason}",
 	"timeline.failed_delivery_opened": "Failed delivery recorded: {reason}",
 	"timeline.restocked": "Returned items received, stock restored",

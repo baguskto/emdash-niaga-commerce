@@ -15,7 +15,7 @@ import { failedDeliveries, latestEvents, redeliver } from "./server/events.js";
 import { getFeeInvoice, invoiceCsv, invoiceFileName, issueFeeInvoice, listFeeInvoices, previewFeeInvoice, setFeeInvoiceStatus } from "./server/fees/invoices.js";
 import { summarize } from "./server/fees/math.js";
 import { addRates, billingSettings, dailySeries, filterLines, linesCsv, listRates, loadFeeLines, methodShare, operatorIdentity, paginate, resolvePeriod, saveBillingSettings, saveOperatorIdentity, sortLines } from "./server/fees/store.js";
-import { bookShipment, cancelShipment, listReturns, markHandedOver, openReturn, recordLabelPrint, resolveReturn, restockReturn, updateShippingAddress } from "./server/fulfillment.js";
+import { bookShipment, cancelShipment, listReturns, markHandedOver, openReturn, recordPrint, resolveReturn, restockReturn, updateShippingAddress } from "./server/fulfillment.js";
 import { isNiagaError, t, type MessageKey } from "./server/i18n.js";
 import { cancelOrder, markCompleted, markPacking, reconcilePayment } from "./server/orders.js";
 import { registeredProviders } from "./server/providers.js";
@@ -192,10 +192,8 @@ const routes = {
 				break;
 			case "printed":
 				await each(async (id) => {
-					const s = await first<{ id: number }>(c.db, "SELECT id FROM niaga_shipments WHERE order_id = ? AND kind != 'return' AND status NOT IN ('cancelled','rejected') ORDER BY id DESC LIMIT 1", id);
-					if (!s) return { ok: false };
-					await recordLabelPrint(c.db, s.id);
-					return { ok: true };
+					const r = await recordPrint(c.db, id, "shipping_label", { station: str(b.station) || "admin", reprint: b.reprint === true, actor: me.actor, locale: c.settings.locale.defaultLocale });
+					return { ok: r.recorded };
 				});
 				break;
 			case "cancel_shipment":

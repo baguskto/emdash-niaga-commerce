@@ -299,6 +299,8 @@ export const adminId: Record<AdminKey, string> = {
 	"settings.path_order": "Halaman pesanan",
 	"settings.path_voucher": "Halaman voucher",
 	"settings.path_account": "Halaman akun",
+	"settings.path_track": "Halaman lacak publik",
+	"settings.path_track_hint": "Halaman cek pesanan dengan {code} tanpa token, dicetak sebagai QR di paket. Kosong: halaman pesanan tanpa tokennya.",
 	"settings.dispatch": "Pengiriman harian",
 	"settings.cutoff": "Dikirim hari yang sama kalau dibayar sebelum (jam)",
 	"settings.ship_days": "Hari kirim",

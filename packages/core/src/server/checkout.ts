@@ -270,8 +270,21 @@ export function validateCheckout(input: CheckoutInput, country = "ID"): { phone:
 	return { phone };
 }
 
-export const orderPageUrl = (settings: StoreSettings, code: string, token: string) =>
+export const orderPageUrl = (settings: StoreSettings, code: string, token: string): string =>
 	`${settings.siteUrl}${(settings.paths?.order ?? "/orders/{code}?t={token}").replace("{code}", encodeURIComponent(code)).replace("{token}", encodeURIComponent(token))}`;
+
+/**
+ * Buyer-safe link to an order, with no access token: the store's lookup page (`paths.track`) with the code filled in,
+ * else the order path with the token parameter removed. Printed as the QR on parcels, which pass through many hands.
+ */
+export function publicOrderUrl(settings: StoreSettings, code: string): string {
+	const fill = (tpl: string) => tpl.replace("{code}", encodeURIComponent(code));
+	const track = settings.paths?.track?.trim();
+	if (track) return `${settings.siteUrl}${fill(track)}`;
+	const [path = "/", query = ""] = (settings.paths?.order ?? "/orders/{code}?t={token}").split("?");
+	const params = query.split("&").filter((p) => p && !p.includes("{token}"));
+	return `${settings.siteUrl}${fill(path.replace(/\/?\{token\}/, ""))}${params.length ? `?${fill(params.join("&"))}` : ""}`;
+}
 
 /** Places an order. Throws NiagaError with code invalid | empty | stock | shipping | voucher | payment. */
 export async function placeOrder(deps: CheckoutDeps, input: CheckoutInput) {

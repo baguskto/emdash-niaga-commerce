@@ -108,6 +108,8 @@ export const id: Record<keyof typeof en, string> = {
 	"timeline.tracking": "{status}",
 	"timeline.tracking_waybill": "{status} (resi {waybill})",
 	"timeline.handover": "Paket diserahkan ke kurir",
+	"timeline.label_printed": "Label dicetak ({station})",
+	"timeline.label_reprinted": "Label dicetak ulang, salinan ke-{copy} ({station})",
 	"timeline.return_opened": "Retur dibuka: {reason}",
 	"timeline.failed_delivery_opened": "Gagal kirim dicatat: {reason}",
 	"timeline.restocked": "Barang retur diterima, stok dikembalikan",

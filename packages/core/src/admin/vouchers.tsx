@@ -1,5 +1,5 @@
 /** Voucher batches: usage at a glance, pause or end, codes as CSV for printed cards; owners create batches. */
-import { useState } from "react";
+import { useState, type ReactElement } from "react";
 import { api, Badge, downloadFile, Field, Head, Notice, Panel, States, useAction, useLoad, useMoney, useSession, useT } from "./ui.js";
 
 interface Batch {
@@ -24,7 +24,7 @@ interface Batch {
 
 const CHANNELS = ["card", "instagram", "tiktok", "wa", "reseller", "other"];
 
-export function VouchersPage() {
+export function VouchersPage(): ReactElement {
 	const t = useT();
 	const { me } = useSession();
 	const manage = me.role !== "staff";

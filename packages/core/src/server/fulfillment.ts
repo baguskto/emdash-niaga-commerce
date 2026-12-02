@@ -414,8 +414,46 @@ export async function markHandedOver(db: Db, orderIds: number[], actor: string, 
 }
 
 /** The print station (or the admin) printed a shipment's label: the next copy carries the reprint marker. */
-export async function recordLabelPrint(db: Db, shipmentId: number, now = nowIso()) {
+export async function recordLabelPrint(db: Db, shipmentId: number, now = nowIso()): Promise<void> {
 	await run(db, "UPDATE niaga_shipments SET label_printed_at = COALESCE(label_printed_at, ?), label_print_count = label_print_count + 1, updated_at = ? WHERE id = ?", now, now, shipmentId);
+}
+
+/**
+ * Records a printed document for an order (contracts `OrderDocumentSource.recordPrint`, and the admin's "printed"
+ * action). Core keeps print state for shipping labels only: the active outbound shipment's first print time (which moves
+ * the order to "hand over" in the work queue) and its copy count (the next copy says REPRINT), plus a staff-only line in
+ * the order history naming the station. Other kinds are answered with `not_tracked`.
+ */
+export async function recordPrint(
+	db: Db,
+	orderId: number,
+	kind: string,
+	opts: { station: string; reprint: boolean; actor: string; locale: string; now?: string },
+): Promise<{ recorded: boolean; printCount?: number; reason?: string }> {
+	const now = opts.now ?? nowIso();
+	const order = await first<{ id: number }>(db, "SELECT id FROM niaga_orders WHERE id = ?", orderId);
+	if (!order) return { recorded: false, reason: "not_found" };
+	if (kind !== "shipping_label") return { recorded: false, reason: "not_tracked" };
+	const s = await activeShipment(db, orderId);
+	if (!s) return { recorded: false, reason: "no_shipment" };
+	const station = opts.station.trim().slice(0, 60) || "-";
+	await db.batch([
+		stmt(db, "UPDATE niaga_shipments SET label_printed_at = COALESCE(label_printed_at, ?), label_print_count = label_print_count + 1, updated_at = ? WHERE id = ?", now, now, s.id),
+		stmt(
+			db,
+			`INSERT INTO niaga_order_events (order_id, type, message, key, params, actor, created_at)
+			 SELECT ?, 'label_printed', ?, ?, json_object('station', ?, 'copy', label_print_count), ?, ? FROM niaga_shipments WHERE id = ?`,
+			orderId,
+			t(opts.locale, opts.reprint ? "timeline.label_reprinted" : "timeline.label_printed", { station, copy: s.label_print_count + 1 }),
+			opts.reprint ? "timeline.label_reprinted" : "timeline.label_printed",
+			station,
+			opts.actor,
+			now,
+			s.id,
+		),
+	]);
+	const after = await first<{ n: number }>(db, "SELECT label_print_count AS n FROM niaga_shipments WHERE id = ?", s.id);
+	return { recorded: true, printCount: after?.n ?? s.label_print_count + 1 };
 }
 
 // ---------- Returns and failed deliveries ----------

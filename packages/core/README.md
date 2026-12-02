@@ -9,8 +9,8 @@ carrier without touching the store.
 
 Bahasa Indonesia: [README.id.md](README.id.md).
 
-**Status: 0.1, in development.** It runs end to end (see `examples/basic-store`) and is tested, but it is not yet on npm
-and has not run a production store.
+**Status: 0.1, on npm.** It runs end to end (see `examples/basic-store`) and is tested, but it has not run a production
+store yet.
 
 ![Orders work queue at 390 px](https://raw.githubusercontent.com/baguskto/emdash-niaga-commerce/main/docs/screenshots/orders-390.png)
 
@@ -52,21 +52,16 @@ and has not run a production store.
 
 ## Install
 
-Until the npm release, install from GitHub:
-
-```bash
-pnpm add "github:baguskto/emdash-niaga-commerce#path:/packages/core" \
-  "github:baguskto/emdash-niaga-commerce#path:/packages/contracts" \
-  github:baguskto/emdash-niaga-payment-mayar \
-  github:baguskto/emdash-niaga-shipping-biteship
-```
-
-pnpm builds git packages on install only when allowed. If it stops with `ERR_PNPM_GIT_DEP_PREPARE_NOT_ALLOWED`, add the
-exact key it prints to `allowBuilds` in `pnpm-workspace.yaml` and run the install again. After the npm release:
-
 ```bash
 pnpm add emdash-niaga-commerce emdash-niaga-commerce-contracts emdash-niaga-payment-mayar emdash-niaga-shipping-biteship
 ```
+
+Core 0.1.1 needs contracts 0.3 (`^0.3.0`), and so do the provider plugins it loads: a provider built for another
+contract minor is refused at startup.
+
+To try an unreleased commit, install from GitHub instead (`"github:baguskto/emdash-niaga-commerce#<sha>&path:/packages/core"`).
+pnpm builds git packages on install only when allowed: if it stops with `ERR_PNPM_GIT_DEP_PREPARE_NOT_ALLOWED`, add the
+exact key it prints to `allowBuilds` in `pnpm-workspace.yaml` and run the install again.
 
 ## Wire it into the site
 
@@ -228,7 +223,11 @@ a payment webhook never trusts the payload and always re-reads the payment from 
 
 Core sets the registry's document source, so a print plugin such as
 [emdash-niaga-autoprint](https://github.com/baguskto/emdash-niaga-autoprint) reads order documents and carrier labels
-without talking to a carrier. To react to orders in your own code, subscribe to events:
+without talking to a carrier, and records printed labels server side with `recordPrint()` (the order moves to "hand
+over", the next copy says REPRINT, the order history names the station). The order document carries a
+`publicTrackingUrl` with no access token for the QR on parcels: set the store's order lookup page as **Public tracking
+page** in Store settings (`paths.track`, for example `/orders/lookup?code={code}`); empty means the order page without
+its token. To react to orders in your own code, subscribe to events:
 
 ```ts
 import { subscribe } from "emdash-niaga-commerce-contracts";

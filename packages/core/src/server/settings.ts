@@ -49,8 +49,12 @@ export interface StoreSettings {
 	accounts: { googleClientId: string | null };
 	/** Ship days and cut-off for the arrival estimate ("paid before 17:00, Monday to Saturday"). */
 	dispatch: { cutoffHour: number; shipDays: number[] };
-	/** Storefront paths the theme serves, used in invoice return links, emails and voucher cards. */
-	paths: { order: string; voucher: string; account: string };
+	/**
+	 * Storefront paths the theme serves, used in invoice return links, emails and voucher cards. `track` is the public
+	 * order lookup with `{code}` and no token, printed as the QR on parcels; empty means the order path without its token
+	 * parameter.
+	 */
+	paths: { order: string; voucher: string; account: string; track?: string };
 }
 
 export const DEFAULT_SETTINGS: StoreSettings = {
@@ -78,7 +82,7 @@ export const DEFAULT_SETTINGS: StoreSettings = {
 	feeModule: { enabled: false, statementPrefix: "NF" },
 	accounts: { googleClientId: null },
 	dispatch: { cutoffHour: 17, shipDays: [1, 2, 3, 4, 5, 6] },
-	paths: { order: "/orders/{code}?t={token}", voucher: "/v/{code}", account: "/account" },
+	paths: { order: "/orders/{code}?t={token}", voucher: "/v/{code}", account: "/account", track: "" },
 };
 
 export type DeepPartial<T> = { [K in keyof T]?: T[K] extends (infer U)[] ? U[] : T[K] extends object | null ? DeepPartial<NonNullable<T[K]>> | null : T[K] };
@@ -146,6 +150,8 @@ export function validateSettings(s: StoreSettings): StoreSettings {
 	if (!/^https?:\/\//.test(s.siteUrl)) throw bad("siteUrl");
 	if (!s.paths.order.startsWith("/") || !s.paths.order.includes("{code}") || !s.paths.order.includes("{token}")) throw bad("paths.order");
 	if (!s.paths.voucher.startsWith("/") || !s.paths.voucher.includes("{code}")) throw bad("paths.voucher");
+	s.paths.track = (s.paths.track ?? "").trim();
+	if (s.paths.track && (!s.paths.track.startsWith("/") || !s.paths.track.includes("{code}") || s.paths.track.includes("{token}"))) throw bad("paths.track");
 	s.siteUrl = s.siteUrl.replace(/\/+$/, "");
 	s.shipping.couriers = s.shipping.couriers.map((c) => c.trim().toLowerCase()).filter((c) => /^[a-z0-9_-]{2,20}$/.test(c));
 	s.notifications.adminEmails = s.notifications.adminEmails.map((e) => e.trim().toLowerCase()).filter((e) => e.includes("@"));

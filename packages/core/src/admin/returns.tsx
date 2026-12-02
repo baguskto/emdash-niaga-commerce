@@ -1,5 +1,5 @@
 /** Returns and failed deliveries: open cases first, restock when the parcel is back, close with a decision. */
-import { useState } from "react";
+import { useState, type ReactElement } from "react";
 import { api, Badge, Field, Head, Notice, pageHref, States, useAction, useDate, useLabel, useLoad, useMoney, useQuery, useT } from "./ui.js";
 
 interface ReturnRow {
@@ -22,7 +22,7 @@ interface ReturnRow {
 
 const RESOLUTIONS = ["resend", "refund", "exchange", "store_credit", "none"] as const;
 
-export function ReturnsPage() {
+export function ReturnsPage(): ReactElement {
 	const t = useT();
 	const [q, setQ] = useQuery();
 	const status = q.get("status") === "closed" ? "closed" : "open";

@@ -9,8 +9,8 @@ kurir lain tanpa mengubah tokonya.
 
 English: [README.md](README.md).
 
-**Status: 0.1, masih dikembangkan.** Sudah berjalan dari ujung ke ujung (lihat `examples/basic-store`) dan sudah diuji,
-tetapi belum ada di npm dan belum dipakai toko produksi.
+**Status: 0.1, sudah di npm.** Sudah berjalan dari ujung ke ujung (lihat `examples/basic-store`) dan sudah diuji,
+tetapi belum dipakai toko produksi.
 
 ![Antrean pesanan di 390 px](https://raw.githubusercontent.com/baguskto/emdash-niaga-commerce/main/docs/screenshots/orders-390.png)
 
@@ -52,21 +52,16 @@ tetapi belum ada di npm dan belum dipakai toko produksi.
 
 ## Instalasi
 
-Sampai rilis npm, pasang dari GitHub:
-
-```bash
-pnpm add "github:baguskto/emdash-niaga-commerce#path:/packages/core" \
-  "github:baguskto/emdash-niaga-commerce#path:/packages/contracts" \
-  github:baguskto/emdash-niaga-payment-mayar \
-  github:baguskto/emdash-niaga-shipping-biteship
-```
-
-pnpm hanya mem-build paket git kalau diizinkan. Kalau berhenti dengan `ERR_PNPM_GIT_DEP_PREPARE_NOT_ALLOWED`, tambahkan
-kunci persis yang dicetaknya ke `allowBuilds` di `pnpm-workspace.yaml`, lalu jalankan instalasi lagi. Setelah rilis npm:
-
 ```bash
 pnpm add emdash-niaga-commerce emdash-niaga-commerce-contracts emdash-niaga-payment-mayar emdash-niaga-shipping-biteship
 ```
+
+Core 0.1.1 butuh contracts 0.3 (`^0.3.0`), begitu juga plugin provider yang dimuatnya: provider yang dibuat untuk minor
+contracts lain ditolak saat start.
+
+Untuk mencoba commit yang belum dirilis, pasang dari GitHub (`"github:baguskto/emdash-niaga-commerce#<sha>&path:/packages/core"`).
+pnpm hanya mem-build paket git kalau diizinkan: kalau berhenti dengan `ERR_PNPM_GIT_DEP_PREPARE_NOT_ALLOWED`, tambahkan
+kunci persis yang dicetaknya ke `allowBuilds` di `pnpm-workspace.yaml`, lalu jalankan instalasi lagi.
 
 ## Pasang di situs
 
@@ -228,7 +223,11 @@ tidak pernah dipercaya begitu saja dan status bayar selalu dibaca ulang dari gat
 
 Core mengisi document source di registry, jadi plugin cetak seperti
 [emdash-niaga-autoprint](https://github.com/baguskto/emdash-niaga-autoprint) membaca dokumen pesanan dan label kurir
-tanpa berbicara dengan kurir. Untuk bereaksi pada pesanan dari kode Anda sendiri, berlangganan event:
+tanpa berbicara dengan kurir, dan mencatat label yang sudah dicetak dari server lewat `recordPrint()` (pesanan pindah ke
+"serahkan ke kurir", salinan berikutnya bertanda REPRINT, riwayat pesanan menyebut nama stasiunnya). Dokumen pesanan
+membawa `publicTrackingUrl` tanpa token akses untuk QR di paket: isi halaman cek pesanan toko sebagai **Halaman lacak
+publik** di Store settings (`paths.track`, misalnya `/orders/lookup?code={code}`); kosong berarti halaman pesanan tanpa
+tokennya. Untuk bereaksi pada pesanan dari kode Anda sendiri, berlangganan event:
 
 ```ts
 import { subscribe } from "emdash-niaga-commerce-contracts";

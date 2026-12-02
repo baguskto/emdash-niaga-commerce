@@ -2,7 +2,7 @@
  * Store settings for owners and super admins. One form with a sticky save bar (long on a phone), then the parts that
  * save on their own: people and roles (super admins), event deliveries and the scheduled tasks.
  */
-import { useState, type ReactNode } from "react";
+import { useState, type ReactElement, type ReactNode } from "react";
 import { api, Badge, Field, Head, Notice, Panel, States, useAction, useDate, useLoad, useSession, useT } from "./ui.js";
 
 interface Settings {
@@ -21,7 +21,7 @@ interface Settings {
 	notifications: { email: boolean; adminEmails: string[]; replyTo: string | null };
 	feeModule: { enabled: boolean; statementPrefix: string };
 	dispatch: { cutoffHour: number; shipDays: number[] };
-	paths: { order: string; voucher: string; account: string };
+	paths: { order: string; voucher: string; account: string; track?: string };
 }
 interface Operator {
 	name: string;
@@ -47,7 +47,7 @@ interface SettingsData {
 	providers: { payments: { id: string; label: string }[]; shipping: { id: string; label: string }[] };
 }
 
-export function SettingsPage() {
+export function SettingsPage(): ReactElement {
 	const t = useT();
 	const { me } = useSession();
 	const data = useLoad(() => api<SettingsData>("settings"), []);
@@ -171,6 +171,9 @@ function SettingsForm({ data, onSaved }: { data: SettingsData; onSaved: () => vo
 					<Field label={t("settings.path_order")}>{txt(s.paths.order, (v) => up("paths", { order: v }))}</Field>
 					<Field label={t("settings.path_voucher")}>{txt(s.paths.voucher, (v) => up("paths", { voucher: v }))}</Field>
 					<Field label={t("settings.path_account")}>{txt(s.paths.account, (v) => up("paths", { account: v }))}</Field>
+					<Field label={t("settings.path_track")} hint={t("settings.path_track_hint")}>
+						{txt(s.paths.track ?? "", (v) => up("paths", { track: v }))}
+					</Field>
 				</Section>
 				{superadmin && (
 					<Section title={t("settings.fee_module")}>

@@ -1,5 +1,5 @@
 /** Sales for owners and super admins: one period against the one before, day by day, what sold, and the CSVs. */
-import { useState, type ReactNode } from "react";
+import { useState, type ReactElement, type ReactNode } from "react";
 import { api, downloadFile, Field, Head, Notice, Panel, States, useAction, useLoad, useMoney, useQuery, useSession, useT } from "./ui.js";
 
 interface Totals {
@@ -41,7 +41,7 @@ interface Report {
 	prevProducts: Record<string, number>;
 }
 
-export function ReportsPage() {
+export function ReportsPage(): ReactElement {
 	const t = useT();
 	const money = useMoney();
 	const [q, setQ] = useQuery();
@@ -215,7 +215,7 @@ function SharePanel({ title, rows }: { title: string; rows: Share[] }) {
 	);
 }
 
-export function Table({ head, rows }: { head: ReactNode[]; rows: ReactNode[][] }) {
+export function Table({ head, rows }: { head: ReactNode[]; rows: ReactNode[][] }): ReactElement {
 	return (
 		<div className="ng-table-wrap">
 			<table>

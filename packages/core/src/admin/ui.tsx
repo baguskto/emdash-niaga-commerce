@@ -9,7 +9,7 @@
  * 10 px on panels, no shadows except on the dialog sheet (it floats over the page); the identity motif is the work
  * stage strip with tabular counts, used on Today and on Orders.
  */
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { adminEn, type AdminKey } from "../i18n/admin-en.js";
 import { adminId } from "../i18n/admin-id.js";
 import { en } from "../i18n/en.js";
@@ -49,7 +49,7 @@ export async function api<T>(route: string, opts: { method?: "GET" | "POST"; bod
 }
 
 /** Downloads a raw route (CSV, PDF) as a file. */
-export async function downloadFile(route: string, query: Record<string, string | number | null | undefined> = {}) {
+export async function downloadFile(route: string, query: Record<string, string | number | null | undefined> = {}): Promise<void> {
 	const q = new URLSearchParams(apiLang ? { lang: apiLang } : {});
 	for (const [k, v] of Object.entries(query)) if (v != null && v !== "") q.set(k, String(v));
 	const res = await fetch(`${PLUGIN_BASE}${route}${q.size ? `?${q}` : ""}`, { credentials: "same-origin", headers: { "X-EmDash-Request": "1" } });
@@ -109,7 +109,7 @@ export interface Me {
 }
 
 let meCache: Promise<Me> | null = null;
-export const loadMe = () => (meCache ??= api<Me>("me").catch((e) => {
+export const loadMe = (): Promise<Me> => (meCache ??= api<Me>("me").catch((e) => {
 	meCache = null;
 	throw e;
 }));
@@ -134,7 +134,7 @@ function pickLang(me: Me): "en" | "id" {
 	return doc.toLowerCase().startsWith("id") ? "id" : "en";
 }
 
-export function useT() {
+export function useT(): (key: AdminKey, params?: Record<string, string | number>) => string {
 	const { lang } = useSession();
 	return useCallback(
 		(key: AdminKey, params?: Record<string, string | number>) => {
@@ -146,7 +146,7 @@ export function useT() {
 }
 
 /** Server catalogue labels (order, payment, shipping and tracking statuses, queue tabs) in the admin's language. */
-export function useLabel() {
+export function useLabel(): (key: string, params?: Record<string, string | number>) => string {
 	const { lang } = useSession();
 	return useCallback(
 		(key: string, params?: Record<string, string | number>) => {
@@ -158,7 +158,7 @@ export function useLabel() {
 	);
 }
 
-export function useMoney() {
+export function useMoney(): (amount: number | null | undefined, currency?: string) => string {
 	const { me, lang } = useSession();
 	return useCallback(
 		(amount: number | null | undefined, currency = me.store.locale.currency) => {
@@ -170,7 +170,7 @@ export function useMoney() {
 	);
 }
 
-export function useDate() {
+export function useDate(): (iso: string | null | undefined, withTime?: boolean) => string {
 	const { me, lang } = useSession();
 	return useCallback(
 		(iso: string | null | undefined, withTime = true) =>
@@ -186,7 +186,7 @@ export function useDate() {
 	);
 }
 
-export function ageOf(iso: string | null | undefined, lang: "en" | "id") {
+export function ageOf(iso: string | null | undefined, lang: "en" | "id"): string {
 	if (!iso) return "";
 	const min = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60_000));
 	if (min < 60) return lang === "id" ? `${min} menit` : `${min} min`;
@@ -328,7 +328,7 @@ function Styles() {
 /* ---------- Components ---------- */
 
 /** Wraps every page: loads the session (role, store, language) once, then renders the page. */
-export function AdminPage({ page, children }: { page: string; children: () => ReactNode }) {
+export function AdminPage({ page, children }: { page: string; children: () => ReactNode }): ReactElement {
 	const me = useLoad(loadMe, []);
 	if (me.data) apiLang = pickLang(me.data);
 	return (
@@ -363,7 +363,7 @@ function Forbidden() {
 	);
 }
 
-export function Head({ title, lead, actions, back }: { title: ReactNode; lead?: ReactNode; actions?: ReactNode; back?: { href: string; label: string } }) {
+export function Head({ title, lead, actions, back }: { title: ReactNode; lead?: ReactNode; actions?: ReactNode; back?: { href: string; label: string } }): ReactElement {
 	return (
 		<>
 			{back && (
@@ -380,7 +380,7 @@ export function Head({ title, lead, actions, back }: { title: ReactNode; lead?: 
 	);
 }
 
-export function Panel({ title, actions, children, id }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; id?: string }) {
+export function Panel({ title, actions, children, id }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; id?: string }): ReactElement {
 	return (
 		<section className="ng-panel" id={id} aria-label={typeof title === "string" ? title : undefined}>
 			{(title || actions) && (
@@ -395,7 +395,7 @@ export function Panel({ title, actions, children, id }: { title?: ReactNode; act
 }
 
 /** Loading, error and empty states for anything that loads data (R-27). */
-export function States<T>({ state, what, empty, children }: { state: Loaded<T>; what: string; empty?: (data: T) => ReactNode | null; children: (data: T) => ReactNode }) {
+export function States<T>({ state, what, empty, children }: { state: Loaded<T>; what: string; empty?: (data: T) => ReactNode | null; children: (data: T) => ReactNode }): ReactElement {
 	const t = useT();
 	if (state.error && !state.data)
 		return (
@@ -423,14 +423,14 @@ export function States<T>({ state, what, empty, children }: { state: Loaded<T>; 
 }
 
 /** Ref for a <dialog>: opens it as a modal once mounted (backdrop, focus kept inside, Escape fires onCancel). */
-export const showModal = (el: HTMLDialogElement | null) => {
+export const showModal = (el: HTMLDialogElement | null): void => {
 	if (el && !el.open) el.showModal();
 };
 
 export type Tone = "ok" | "warn" | "bad" | "info" | "muted";
-export const Badge = ({ tone = "muted", children }: { tone?: Tone; children: ReactNode }) => <span className={`ng-badge ${tone}`}>{children}</span>;
+export const Badge = ({ tone = "muted", children }: { tone?: Tone; children: ReactNode }): ReactElement => <span className={`ng-badge ${tone}`}>{children}</span>;
 
-export function Notice({ tone, children }: { tone?: "ok" | "bad" | "warn"; children: ReactNode }) {
+export function Notice({ tone, children }: { tone?: "ok" | "bad" | "warn"; children: ReactNode }): ReactElement {
 	return (
 		<div className={`ng-note ${tone ?? ""}`} role={tone === "bad" ? "alert" : "status"}>
 			{children}
@@ -438,7 +438,7 @@ export function Notice({ tone, children }: { tone?: "ok" | "bad" | "warn"; child
 	);
 }
 
-export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }): ReactElement {
 	return (
 		<label className="ng-field">
 			<span>{label}</span>
@@ -448,10 +448,22 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 	);
 }
 
+export interface ActionMessage {
+	tone: "ok" | "bad" | "warn";
+	text: string;
+}
+
+export interface ActionState {
+	busy: boolean;
+	message: ActionMessage | null;
+	setMessage: (message: ActionMessage | null) => void;
+	run: <T>(fn: () => Promise<T>, ok?: (r: T) => string | null) => Promise<T | undefined>;
+}
+
 /** Runs an action with a busy flag and a result message; errors become a visible message, never a silent failure. */
-export function useAction() {
+export function useAction(): ActionState {
 	const [busy, setBusy] = useState(false);
-	const [message, setMessage] = useState<{ tone: "ok" | "bad" | "warn"; text: string } | null>(null);
+	const [message, setMessage] = useState<ActionMessage | null>(null);
 	const run = useCallback(async <T,>(fn: () => Promise<T>, ok?: (r: T) => string | null): Promise<T | undefined> => {
 		setBusy(true);
 		setMessage(null);

@@ -6,7 +6,7 @@ import type { PluginDescriptor } from "emdash";
 import type { NiagaCommerceOptions } from "./runtime/host.js";
 
 export const PLUGIN_ID = "niaga-commerce";
-export const PLUGIN_VERSION = "0.1.0";
+export const PLUGIN_VERSION = "0.1.1";
 
 /** Admin pages under /_emdash/admin/plugins/niaga-commerce/<path>, in work order. Labels follow the admin's language in the pages. */
 export const ADMIN_PAGES = [
