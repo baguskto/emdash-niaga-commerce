@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ProviderError } from "../src/index.js";
 import {
 	MockPaymentProvider,
+	MOCK_REFERENCE_USED,
 	MockShippingProvider,
 	createFailingRuntime,
 	createFakeRuntime,
@@ -118,7 +119,7 @@ describe("MockShippingProvider", () => {
 		const q = sampleRateQuery();
 		const input = { idempotencyKey: "NG-1", orderCode: "NG-1", courierCode: "jne", serviceCode: "reg", origin: q.origin, destination: q.destination, items: q.items, kind: "outbound" as const };
 		const a = await ship.book(r, input);
-		expect(await ship.book(r, input)).toEqual(a);
+		await expect(ship.book(r, input)).rejects.toMatchObject({ code: "conflict", options: { vendorCode: MOCK_REFERENCE_USED } });
 		expect(a).toMatchObject({ status: "confirmed", waybill: "MOCK00000001", price: { amount: 12000, currency: "IDR" } });
 		ship.advance(a.providerShipmentId, "picked_up", { at: "2026-12-02T05:00:00.000Z" });
 		expect((await ship.track(r, a.providerShipmentId)).events.map((e) => e.status)).toEqual(["confirmed", "picked_up"]);
@@ -131,6 +132,21 @@ describe("MockShippingProvider", () => {
 			items: [{ name: "Bailey Cardi Rajut", description: "Hitam, Reguler", sku: "BAILEY-HITAM-REG", quantity: 1, weightGrams: 400 }],
 		});
 		await expect(ship.cancel(r, a.providerShipmentId, "late")).rejects.toMatchObject({ code: "conflict" });
+	});
+
+	it("refuses a second live booking with the same reference and frees it after a cancel, as Biteship does", async () => {
+		const ship = new MockShippingProvider();
+		const r = rt();
+		const q = sampleRateQuery();
+		const input = { idempotencyKey: "NG-3", orderCode: "NG-3", courierCode: "jne", serviceCode: "reg", origin: q.origin, destination: q.destination, items: q.items, kind: "outbound" as const };
+		const first = await ship.book(r, input);
+		await expect(ship.book(r, input)).rejects.toMatchObject({ code: "conflict", options: { vendorCode: "reference_id_used", retryable: false } });
+		await ship.cancel(r, first.providerShipmentId, "wrong courier");
+		const again = await ship.book(r, input);
+		expect(again.providerShipmentId).not.toBe(first.providerShipmentId);
+		expect(again.waybill).not.toBe(first.waybill);
+		expect((await ship.track(r, first.providerShipmentId)).status).toBe("cancelled");
+		await expect(ship.book(r, input)).rejects.toMatchObject({ code: "conflict" });
 	});
 
 	it("parses a tracking webhook to status and waybill events", async () => {

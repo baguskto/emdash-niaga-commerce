@@ -3,6 +3,29 @@
 All notable changes to `emdash-niaga-commerce-contracts`. The package follows semver; `CONTRACT_VERSION` is
 versioned separately and is listed with each release.
 
+## 0.3.0 (2 Dec 2026)
+
+Contract version `0.3.0`. Additive: the new fields and `OrderDocumentSource.recordPrint` are optional, so code written
+for 0.2.0 compiles unchanged. Under the 0.x rule a provider declaring `^0.2.0` is refused by a 0.3.0 registry, so
+providers bump their declared range to `^0.3.0` when they move to this release.
+
+### Added
+
+- `OrderDocumentData.publicTrackingUrl`: a buyer-safe tracking link with no access token, for the QR on stickers, slips
+  and printed invoices. `trackingPageUrl` stays the buyer's own page and may carry the token.
+- `OrderDocumentData.courier` (`OrderCourier`: `code`, `serviceCode`, `label`): the courier and service chosen at
+  checkout, so a packing slip can say "JNE Reguler" before a shipment is booked.
+- `OrderDocumentSource.recordPrint(orderId, docKind, station, reprint)` with the `PrintRecord` result: server-side print
+  recording, so auto print and later PrintNode jobs mark the label printed without a browser call to core's admin API.
+
+### Changed
+
+- `MockShippingProvider.book()` now behaves like Biteship with a reused reference: a second booking while the first is
+  live is refused with a `conflict` (`vendorCode` `reference_id_used`, exported as `MOCK_REFERENCE_USED`), and a cancelled
+  or rejected shipment frees the reference, so the same claim key books a new shipment (new id and waybill). Before, the
+  mock returned the old shipment, also after a cancel, which made core's rebook after cancel hit
+  `UNIQUE(provider, provider_shipment_id)`.
+
 ## 0.2.0 (2 Dec 2026)
 
 Contract version `0.2.0`. Additive: every new field is optional, so code written for 0.1.0 compiles unchanged. Under

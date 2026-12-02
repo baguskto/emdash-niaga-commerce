@@ -54,6 +54,16 @@ export interface DocumentLine {
 	imageUrl?: string;
 }
 
+/** The courier and service the buyer chose at checkout. Since contract 0.3.0. */
+export interface OrderCourier {
+	/** Carrier code as rated ("jne"). */
+	code: string;
+	/** Service code as rated ("reg"). */
+	serviceCode: string;
+	/** Display text as the buyer saw it at checkout: "JNE Reguler". Untranslated, printed as is. */
+	label: string;
+}
+
 /** Order data for every document kind. Prices are optional so label templates cannot print them by mistake. */
 export interface OrderDocumentData {
 	orderId: string;
@@ -69,8 +79,18 @@ export interface OrderDocumentData {
 	lines: DocumentLine[];
 	totalWeightGrams: number;
 	buyerNote?: string;
-	/** Link printed as a QR so the buyer or the packer can open the order page. */
+	/**
+	 * The buyer's own order page. It may carry the order's access token, so it is for documents that only the buyer
+	 * sees (an emailed invoice). Never print it on a parcel: use `publicTrackingUrl`.
+	 */
 	trackingPageUrl?: string;
+	/**
+	 * Buyer-safe tracking link with no access token (the store's order lookup with the code filled in), for the QR on
+	 * stickers, slips and printed invoices: a parcel passes through many hands. Since contract 0.3.0.
+	 */
+	publicTrackingUrl?: string;
+	/** Courier and service chosen at checkout, so a packing slip can say "JNE Reguler" before booking. Since contract 0.3.0. */
+	courier?: OrderCourier;
 	invoice?: {
 		number: string;
 		issuedAt: string;
@@ -91,13 +111,31 @@ export interface ShipmentDocumentData {
 	previousPrints: number;
 }
 
-/** Implemented by core. Read-only. */
+/** What core recorded for one print. Since contract 0.3.0. */
+export interface PrintRecord {
+	/** False when core keeps no state for this document kind or the order has nothing to record against. */
+	recorded: boolean;
+	/** Label copies core has counted for the active shipment after this print (shipping labels only). */
+	printCount?: number;
+	/** Why nothing was recorded: "not_found", "no_shipment" or "not_tracked" (kinds core does not count). */
+	reason?: string;
+}
+
+/** Implemented by core. Reads order data; `recordPrint` is its only write. */
 export interface OrderDocumentSource {
 	order(orderId: string): Promise<OrderDocumentData | null>;
 	/** The active (non-cancelled) outbound shipment with carrier label data, or null for a packing slip. */
 	shipment(orderId: string): Promise<ShipmentDocumentData | null>;
 	/** Orders that may be packed (paid, not cancelled); the print station refuses others (audit M5). */
 	packable(orderIds: string[]): Promise<{ ok: string[]; skipped: { orderId: string; reason: string }[] }>;
+	/**
+	 * Records a document as printed, server side, so the order moves on in core's work queue and the next label copy
+	 * carries the reprint marker. The print station calls it when a job prints (auto print, PrintNode) or a packer
+	 * prints by hand, instead of a browser call to core's admin API. `station` is the station's display name, for the
+	 * order history. A `reprint` is counted but does not move the first-print time. Optional: a core older than
+	 * contract 0.3.0 does not have it. Since contract 0.3.0.
+	 */
+	recordPrint?(orderId: string, docKind: DocumentKind, station: string, reprint: boolean): Promise<PrintRecord>;
 }
 
 export interface RenderOptions {

@@ -28,8 +28,8 @@ A provider plugin lists it as a peer (shared with core) and as a dev dependency 
 
 ```jsonc
 {
-  "peerDependencies": { "emdash-niaga-commerce-contracts": "^0.2.0" },
-  "devDependencies": { "emdash-niaga-commerce-contracts": "^0.2.0" }
+  "peerDependencies": { "emdash-niaga-commerce-contracts": "^0.3.0" },
+  "devDependencies": { "emdash-niaga-commerce-contracts": "^0.3.0" }
 }
 ```
 
@@ -51,8 +51,8 @@ plugins register here instead of declaring hooks for each other.
 
 ## Versioning
 
-`CONTRACT_VERSION` (now `0.2.0`) is separate from the npm version. Each provider declares the range it implements in
-`ProviderInfo.contract`, for example `"^0.1.0"`. `isCompatible()` accepts the same major and, during 0.x, the same minor
+`CONTRACT_VERSION` (now `0.3.0`) is separate from the npm version. Each provider declares the range it implements in
+`ProviderInfo.contract`, for example `"^0.3.0"`. `isCompatible()` accepts the same major and, during 0.x, the same minor
 at or below core's patch; it refuses another 0.x minor because a 0.x minor may break. From 1.0, any minor at or above
 the provider's is accepted.
 

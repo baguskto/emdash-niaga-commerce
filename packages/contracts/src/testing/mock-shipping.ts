@@ -46,6 +46,12 @@ export const MOCK_SERVICES: MockService[] = [
 	{ courierCode: "sicepat", serviceCode: "best", courierName: "SiCepat", serviceName: "BEST", perKg: 20000, eta: { min: 1, max: 1 }, serviceType: "express" },
 ];
 
+/** `vendorCode` of the conflict a second live booking with the same reference gets (Biteship's own code). */
+export const MOCK_REFERENCE_USED = "reference_id_used";
+
+/** Shipment statuses that free a booking reference for a new order. */
+const RELEASED: ShipmentStatus[] = ["cancelled", "rejected"];
+
 export interface MockShipment {
 	providerShipmentId: string;
 	input: BookInput;
@@ -132,8 +138,16 @@ export class MockShippingProvider implements ShippingProvider {
 	async book(rt: ProviderRuntime, input: BookInput): Promise<Booking> {
 		mockGate(this.id, rt);
 		if (this.failBook) throw new ProviderError(this.id, "upstream_unavailable", "mock booking failure", { retryable: true });
-		const again = [...this.shipments.values()].find((s) => s.input.idempotencyKey === input.idempotencyKey);
-		if (again) return this.booking(again);
+		// As Biteship: a second live order with the same reference is refused, and a cancelled one frees the reference,
+		// so core can book again with the same claim key after a cancel (a new shipment id each time).
+		const live = [...this.shipments.values()].find((s) => s.input.idempotencyKey === input.idempotencyKey && !RELEASED.includes(s.status));
+		if (live) {
+			throw new ProviderError(this.id, "conflict", `reference ${input.idempotencyKey} is already used by ${live.providerShipmentId}`, {
+				status: 400,
+				retryable: false,
+				vendorCode: MOCK_REFERENCE_USED,
+			});
+		}
 		const service = MOCK_SERVICES.find((s) => s.courierCode === input.courierCode && s.serviceCode === input.serviceCode);
 		if (!service) throw new ProviderError(this.id, "invalid_request", `unknown service ${input.courierCode}/${input.serviceCode}`);
 		this.seq += 1;
