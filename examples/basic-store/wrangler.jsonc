@@ -1,0 +1,18 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "niaga-basic-store",
+	"main": "./src/worker.ts",
+	"compatibility_date": "2026-11-01",
+	"compatibility_flags": ["nodejs_compat"],
+	// EmDash's tables and the niaga_ tables share one D1 database.
+	"d1_databases": [{ "binding": "DB", "database_name": "niaga-basic-store" }],
+	"r2_buckets": [{ "binding": "MEDIA", "bucket_name": "niaga-basic-store-media" }],
+	"durable_objects": {
+		"bindings": [{ "name": "EMDASH_ROOMS", "class_name": "EmDashRoom" }],
+	},
+	"exports": {
+		"EmDashRoom": { "type": "durable-object", "storage": "sqlite" },
+	},
+	// Niaga's cron tasks (payment expiry, tracking, fee sync) run through EmDash's scheduler on this trigger.
+	"triggers": { "crons": ["* * * * *"] },
+}

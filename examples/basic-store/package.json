@@ -1,0 +1,27 @@
+{
+	"name": "niaga-basic-store",
+	"private": true,
+	"type": "module",
+	"description": "A small EmDash site running Niaga commerce, with mock providers by default and Mayar and Biteship on request.",
+	"scripts": {
+		"setup": "node scripts/setup.mjs",
+		"dev": "node scripts/setup.mjs && astro dev --port 4410",
+		"build": "astro build",
+		"preview": "astro preview --port 4411"
+	},
+	"dependencies": {
+		"@astrojs/cloudflare": "14.4.10",
+		"@astrojs/react": "7.1.9",
+		"@emdash-cms/cloudflare": "1.7.0",
+		"astro": "7.4.14",
+		"emdash": "1.7.0",
+		"emdash-niaga-commerce": "workspace:^",
+		"emdash-niaga-commerce-contracts": "workspace:^",
+		"react": "19.2.4",
+		"react-dom": "19.2.4"
+	},
+	"devDependencies": {
+		"@cloudflare/workers-types": "^5.20261128.1",
+		"wrangler": "4.170.0"
+	}
+}

@@ -1,0 +1,32 @@
+---
+// The mock gateway's payment page (mock providers only). "Pay" marks the invoice paid at the mock gateway, then
+// delivers the signed webhook to Niaga's real webhook route, exactly as a gateway would, and returns to the order.
+import { registry } from "emdash-niaga-commerce-contracts";
+import type { MockPaymentProvider } from "emdash-niaga-commerce-contracts/testing";
+import { POST as webhook } from "emdash-niaga-commerce/routes/webhook.js";
+import { env } from "cloudflare:workers";
+import Store from "../../layouts/Store.astro";
+
+const provider = registry().payments.get("mock-payment") as MockPaymentProvider | undefined;
+const id = String(Astro.params.invoice ?? "");
+const invoice = provider?.invoices.get(id);
+if (!provider || !invoice) return new Response("Unknown invoice. The mock gateway forgets invoices when the dev server restarts.", { status: 404 });
+
+let error = "";
+if (Astro.request.method === "POST") {
+	provider.pay(id, { method: "qris" });
+	const hook = provider.webhook(id, { token: String((env as Record<string, unknown>).MOCK_PAYMENT_WEBHOOK_TOKEN ?? "") });
+	const res = await webhook({ params: { provider: "mock-payment" }, request: new Request(new URL("/api/webhooks/mock-payment", Astro.url), { method: "POST", headers: hook.headers, body: hook.rawBody }) } as never);
+	if (res.ok) return Astro.redirect(invoice.input.returnUrl, 303);
+	error = `Webhook answered ${res.status}: ${await res.text()}`;
+}
+---
+<Store title="Bayar">
+	<h1>Mock payment</h1>
+	<p>Order <strong>{invoice.input.orderCode}</strong>, {invoice.input.amount.amount.toLocaleString("id-ID")} {invoice.input.amount.currency}. Status: {invoice.status}.</p>
+	{error && <p role="alert">{error}</p>}
+	<form method="post" style="display:flex;gap:8px;flex-wrap:wrap">
+		<button class="primary" type="submit">Pay with QRIS (mock)</button>
+		<a href={invoice.input.returnUrl}>Back to the order without paying</a>
+	</form>
+</Store>

@@ -1,0 +1,105 @@
+---
+// The catalogue is read on the server straight from the Niaga library; the cart and checkout run in the browser
+// against the storefront API that niagaStorefront() injects at /api/niaga.
+import { commerce } from "emdash-niaga-commerce/host";
+import { formatMoney, listProducts, productPage } from "emdash-niaga-commerce/server";
+import Store from "../layouts/Store.astro";
+
+const c = await commerce();
+const cards = await listProducts(c.db, { limit: 24 });
+const pages = (await Promise.all(cards.map((p) => productPage(c.db, p.slug, c.settings, { locale: "id-ID" })))).filter((p) => p !== null);
+---
+<Store title="Belanja">
+	<h1>Belanja</h1>
+	{pages.length === 0 && (
+		<p class="muted">Belum ada produk. Masuk ke admin (/_emdash/admin), buka Niaga, Products, lalu impor <code>seed/catalog.json</code>.</p>
+	)}
+	<div class="grid">
+		{pages.map((p) => (
+			<section style="border:1px solid var(--line);border-radius:10px;padding:12px">
+				<h2 style="margin-top:0">{p.product.name}</h2>
+				<form class="grid two" data-add>
+					<label>Pilihan
+						<select name="variantId">
+							{p.variants.filter((v) => v.available > 0).map((v) => (
+								<option value={v.id}>{v.options.join(" / ") || v.sku} · {formatMoney(v.price, p.product.currency, "id-ID")} · sisa {v.available}</option>
+							))}
+						</select>
+					</label>
+					<button type="submit" style="align-self:end">Tambah ke keranjang</button>
+				</form>
+			</section>
+		))}
+	</div>
+
+	<h2>Keranjang</h2>
+	<div id="cart" class="muted">Kosong.</div>
+
+	<h2>Kirim ke</h2>
+	<form id="checkout" class="grid two">
+		<label>Nama <input name="name" required autocomplete="name" value="Siti Aminah" /></label>
+		<label>WhatsApp <input name="phone" required autocomplete="tel" inputmode="tel" value="081234567890" /></label>
+		<label>Alamat <input name="line1" required autocomplete="street-address" value="Jl. Dago No. 12" /></label>
+		<label>Kecamatan atau kode pos
+			<input name="area" list="areas" autocomplete="off" placeholder="ketik 3 huruf, mis. Cob" />
+			<datalist id="areas"></datalist>
+		</label>
+		<label>Kurir <select name="courier" required><option value="">Pilih area dulu</option></select></label>
+		<button class="primary" type="submit" style="align-self:end">Bayar</button>
+		<p id="msg" role="status" class="muted"></p>
+	</form>
+
+	<script>
+		const api = (path: string, body?: unknown) =>
+			fetch(`/api/niaga/${path}`, { method: body ? "POST" : "GET", headers: body ? { "content-type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined }).then(async (r) => ({ ok: r.ok, data: await r.json() }));
+		const cartEl = document.getElementById("cart")!;
+		const msg = document.getElementById("msg")!;
+		const form = document.getElementById("checkout") as HTMLFormElement;
+		let areas: { id: string; label: string; postalCode?: string }[] = [];
+
+		function showCart(cart: { lines: { name: string; option_label: string; qty: number }[]; totals: { display: { subtotal: string } } }) {
+			cartEl.textContent = cart.lines.length ? `${cart.lines.map((l) => `${l.qty}x ${l.name}${l.option_label ? ` (${l.option_label})` : ""}`).join(", ")} · ${cart.totals.display.subtotal}` : "Kosong.";
+		}
+		api("cart").then((r) => showCart(r.data));
+
+		document.querySelectorAll<HTMLFormElement>("form[data-add]").forEach((f) =>
+			f.addEventListener("submit", async (e) => {
+				e.preventDefault();
+				const r = await api("cart", { action: "add", variantId: Number(new FormData(f).get("variantId")), qty: 1 });
+				if (r.ok) showCart(r.data);
+			}),
+		);
+
+		const areaInput = form.elements.namedItem("area") as HTMLInputElement;
+		const courier = form.elements.namedItem("courier") as HTMLSelectElement;
+		areaInput.addEventListener("input", async () => {
+			const q = areaInput.value.trim();
+			const hit = areas.find((a) => a.label === q);
+			if (hit) {
+				const r = await api("rates", { areaId: hit.id, postalCode: hit.postalCode });
+				courier.innerHTML = (r.data.rates ?? []).map((x: { courierCode: string; serviceCode: string; courierName: string; serviceName: string; display: { price: string; eta: string | null } }) => `<option value="${x.courierCode}:${x.serviceCode}">${x.courierName} ${x.serviceName} · ${x.display.price}${x.display.eta ? ` · ${x.display.eta}` : ""}</option>`).join("") || '<option value="">Tidak ada kurir</option>';
+				return;
+			}
+			if (q.length < 3) return;
+			areas = (await api(`areas?q=${encodeURIComponent(q)}`)).data.areas ?? [];
+			document.getElementById("areas")!.innerHTML = areas.map((a) => `<option value="${a.label}"></option>`).join("");
+		});
+
+		form.addEventListener("submit", async (e) => {
+			e.preventDefault();
+			const f = new FormData(form);
+			const area = areas.find((a) => a.label === areaInput.value.trim());
+			const [code, service] = String(f.get("courier")).split(":");
+			if (!area || !code) return void (msg.textContent = "Pilih area dan kurir.");
+			msg.textContent = "Membuat pesanan...";
+			const r = await api("checkout", {
+				name: f.get("name"),
+				phone: f.get("phone"),
+				address: { line1: f.get("line1"), areaId: area.id, areaLabel: area.label, postalCode: area.postalCode },
+				courier: { code, service },
+			});
+			if (!r.ok) return void (msg.textContent = r.data.error?.message ?? "Gagal membuat pesanan.");
+			location.href = r.data.paymentUrl;
+		});
+	</script>
+</Store>

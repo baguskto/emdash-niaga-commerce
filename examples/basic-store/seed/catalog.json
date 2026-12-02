@@ -1,0 +1,61 @@
+{
+	"categories": [
+		{ "slug": "kaos", "name": "Kaos", "translations": { "en": { "name": "T-shirts" } } },
+		{ "slug": "tas", "name": "Tas", "translations": { "en": { "name": "Bags" } } }
+	],
+	"products": [
+		{
+			"slug": "kaos-polos-katun",
+			"name": "Kaos Polos Katun",
+			"category": "kaos",
+			"description": "Katun combed 30s, jahitan rantai di bahu.",
+			"status": "active",
+			"basePrice": 89000,
+			"weightGrams": 220,
+			"options": [
+				{ "name": "Warna", "values": ["Hitam", "Putih", "Navy"] },
+				{ "name": "Ukuran", "values": ["S", "M", "L", "XL"] }
+			],
+			"variants": [
+				{ "sku": "KPK-HTM-S", "options": ["Hitam", "S"], "stock": 6 },
+				{ "sku": "KPK-HTM-M", "options": ["Hitam", "M"], "stock": 12 },
+				{ "sku": "KPK-HTM-L", "options": ["Hitam", "L"], "stock": 9 },
+				{ "sku": "KPK-HTM-XL", "options": ["Hitam", "XL"], "stock": 2, "price": 95000 },
+				{ "sku": "KPK-PTH-S", "options": ["Putih", "S"], "stock": 4 },
+				{ "sku": "KPK-PTH-M", "options": ["Putih", "M"], "stock": 10 },
+				{ "sku": "KPK-PTH-L", "options": ["Putih", "L"], "stock": 7 },
+				{ "sku": "KPK-PTH-XL", "options": ["Putih", "XL"], "stock": 0, "price": 95000 },
+				{ "sku": "KPK-NVY-S", "options": ["Navy", "S"], "stock": 3 },
+				{ "sku": "KPK-NVY-M", "options": ["Navy", "M"], "stock": 8 },
+				{ "sku": "KPK-NVY-L", "options": ["Navy", "L"], "stock": 5 },
+				{ "sku": "KPK-NVY-XL", "options": ["Navy", "XL"], "stock": 1, "price": 95000 }
+			],
+			"translations": { "en": { "name": "Plain Cotton T-shirt", "description": "Combed cotton 30s, chain-stitched shoulders." } }
+		},
+		{
+			"slug": "tote-kanvas",
+			"name": "Tote Kanvas",
+			"category": "tas",
+			"description": "Kanvas 12 oz, tali panjang, saku dalam.",
+			"status": "active",
+			"basePrice": 125000,
+			"compareAtPrice": 149000,
+			"weightGrams": 400,
+			"options": [{ "name": "Warna", "values": ["Natural", "Hitam"] }],
+			"variants": [
+				{ "sku": "TOTE-NAT", "options": ["Natural"], "stock": 15 },
+				{ "sku": "TOTE-HTM", "options": ["Hitam"], "stock": 3 }
+			],
+			"translations": { "en": { "name": "Canvas Tote", "description": "12 oz canvas, long straps, inner pocket." } }
+		},
+		{
+			"slug": "kaus-kaki-motif",
+			"name": "Kaus Kaki Motif",
+			"category": "kaos",
+			"status": "draft",
+			"basePrice": 35000,
+			"weightGrams": 60,
+			"variants": [{ "sku": "KKM-ONE", "stock": 40 }]
+		}
+	]
+}

@@ -1,0 +1,22 @@
+---
+// The buyer's order page (settings.paths.order is "/orders/{code}?t={token}"). orderView also re-checks an unpaid
+// order with the gateway, so a missed webhook still lands here.
+import { commerce } from "emdash-niaga-commerce/host";
+import { orderView } from "emdash-niaga-commerce/server";
+import Store from "../../layouts/Store.astro";
+
+const c = await commerce();
+const code = String(Astro.params.code ?? "");
+const order = await c.db.prepare("SELECT payment_provider FROM niaga_orders WHERE code = ?").bind(code.toUpperCase()).first<{ payment_provider: string | null }>();
+const view = await orderView(c.db, c.settings, code, Astro.url.searchParams.get("t") ?? "", {
+	locale: "id-ID",
+	payment: order?.payment_provider ? await c.payment(order.payment_provider) : null,
+});
+if (!view) return new Response("Pesanan tidak ditemukan.", { status: 404 });
+---
+<Store title={`Pesanan ${view.code}`}>
+	<h1>Pesanan {view.code}</h1>
+	<p><strong>{view.statusLabel}</strong> · {view.paymentStatusLabel} · {view.shippingStatusLabel}</p>
+	<h2>Rincian</h2>
+	<pre style="white-space:pre-wrap;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto">{JSON.stringify({ items: view.items, totals: view.totals, courier: view.courier, shipments: view.shipments, timeline: view.timeline }, null, 2)}</pre>
+</Store>
