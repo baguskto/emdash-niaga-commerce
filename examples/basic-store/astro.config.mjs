@@ -29,7 +29,8 @@ export default defineConfig({
 						name: "Toko Contoh",
 						siteUrl: "http://localhost:4410",
 						orderPrefix: "TC",
-						origin: { name: "Gudang Toko Contoh", phone: "+6281200000000", line1: "Jl. Contoh No. 1", areaId: "MOCK-40132", postalCode: "40132", country: "ID" },
+						// The mock carrier knows area MOCK-40132; a real carrier finds the pickup area from the postal code.
+						origin: { name: "Gudang Toko Contoh", phone: "+6281200000000", line1: "Jl. Contoh No. 1", ...(live ? {} : { areaId: "MOCK-40132" }), postalCode: "40132", country: "ID" },
 						shipping: { provider: null, couriers: ["jne", "sicepat"] },
 					},
 					superadmins: ["dev@emdash.local"],

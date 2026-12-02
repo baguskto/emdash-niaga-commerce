@@ -16,6 +16,7 @@
  *   GET  account | DELETE account | POST account/addresses | POST account/claim
  */
 import type { APIRoute } from "astro";
+import { isProviderError } from "emdash-niaga-commerce-contracts";
 import {
 	accountOrders,
 	checkoutPrefill,
@@ -237,6 +238,11 @@ export const ALL: APIRoute = async ({ params, request, url }) => {
 	try {
 		return await handle(String(params.path ?? ""), request, url);
 	} catch (err) {
+		// A gateway or carrier refusal (bad postal code, service down) is an answer the buyer can act on, not a crash.
+		if (isProviderError(err)) {
+			console.warn("[niaga] provider refused", err.provider, err.code, err.message);
+			return json({ error: { code: "provider", provider: err.provider, reason: err.code, retryable: err.options.retryable ?? false, message: err.message.slice(0, 200) } }, 502);
+		}
 		console.error("[niaga] storefront API error", err);
 		return json({ error: { code: "internal" } }, 500);
 	}

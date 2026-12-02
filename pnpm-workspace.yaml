@@ -4,6 +4,9 @@ packages:
 allowBuilds:
   esbuild: true
   workerd: true
+  # The example store installs the provider plugins from GitHub until they are on npm; pnpm builds them on install.
+  emdash-niaga-payment-mayar@https://codeload.github.com/baguskto/emdash-niaga-payment-mayar/tar.gz/b1869041c84484c4e3be89a87a3d49e71dc2837d: true
+  emdash-niaga-shipping-biteship@https://codeload.github.com/baguskto/emdash-niaga-shipping-biteship/tar.gz/063a9158548cc852e5ba539ea5b4bb18b15acd22: true
 minimumReleaseAgeExclude:
   - '@astrojs/cloudflare@14.4.10'
   - '@astrojs/internal-helpers@0.13.3'

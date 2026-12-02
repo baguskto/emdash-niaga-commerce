@@ -17,6 +17,8 @@
 		"emdash": "1.7.0",
 		"emdash-niaga-commerce": "workspace:^",
 		"emdash-niaga-commerce-contracts": "workspace:^",
+		"emdash-niaga-payment-mayar": "github:baguskto/emdash-niaga-payment-mayar",
+		"emdash-niaga-shipping-biteship": "github:baguskto/emdash-niaga-shipping-biteship",
 		"react": "19.2.4",
 		"react-dom": "19.2.4"
 	},
