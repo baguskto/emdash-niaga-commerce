@@ -9,6 +9,7 @@ import { registry, type EventSubscription, type NotificationChannel, type Paymen
 import { all, type Db } from "../server/db.js";
 import { dispatchEvents } from "../server/events.js";
 import { ensureSchema } from "../server/migrate.js";
+import { processWebhookEvent } from "../server/webhooks.js";
 import { createEmailChannel, notificationSubscriber, type EmailSend } from "../server/notifications.js";
 import { activePayment, activeShipping, bind, buildRuntime, paymentById, shippingById, type Bound, type RuntimeSource } from "../server/providers.js";
 import { seedRoles } from "../server/roles.js";
@@ -190,4 +191,15 @@ export async function commerce(): Promise<Commerce> {
 		...(queue ? { enqueue: (m: { kind: "webhook"; id: string }) => queue.send(m) } : {}),
 	};
 	return c;
+}
+
+/**
+ * Queue consumer body for the `queueBinding` option: processes one queued webhook. A message nobody consumes is not
+ * lost; the minute task processes every webhook still marked received.
+ */
+export async function processQueuedWebhook(msg: { kind: "webhook"; id: string }) {
+	const c = await commerce();
+	const r = await processWebhookEvent({ db: c.db, settings: c.settings, payment: (id) => c.payment(id), shipping: (id) => c.shipping(id) }, msg.id);
+	if (r.status === "processed") defer(() => c.dispatch());
+	return r;
 }

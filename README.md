@@ -21,7 +21,8 @@ another provider that implements the same contract.
 | Package | npm | What it is |
 |---|---|---|
 | [packages/contracts](packages/contracts) | `emdash-niaga-commerce-contracts` | Types, the cross-plugin registry, testing mocks and conformance suites. Provider plugins depend on it as a peer |
-| packages/core (coming in phase 2) | `emdash-niaga-commerce` | The store itself |
+| [packages/core](packages/core) | `emdash-niaga-commerce` | The store itself: catalogue, stock, checkout, orders, returns, vouchers, reports, admin pages ([README](packages/core/README.md), [Bahasa Indonesia](packages/core/README.id.md)) |
+| [examples/basic-store](examples/basic-store) | (private) | An EmDash site running the store with mock or real providers, and an end to end script |
 
 ## Development
 
@@ -31,8 +32,10 @@ pnpm workspace, Node 22 or later.
 pnpm install     # also builds packages/contracts
 pnpm typecheck
 pnpm test
-pnpm build
+pnpm build       # contracts, core and the example site
 ```
+
+The example store runs with `pnpm --filter niaga-basic-store dev`; see [examples/basic-store](examples/basic-store).
 
 Commits are authored by the maintainer only; a `commit-msg` hook and the `authorship` workflow enforce it.
 

@@ -18,4 +18,6 @@ jobs:
       - run: pnpm test
       - run: pnpm build
       - name: Package contents
-        run: cd packages/contracts && npm pack --dry-run
+        run: |
+          (cd packages/contracts && npm pack --dry-run)
+          (cd packages/core && npm pack --dry-run)
