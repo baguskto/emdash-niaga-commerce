@@ -104,3 +104,11 @@ describe("commerce roles on the private routes", () => {
 		await expect(call("me", { email: "editor@example.com", role: 40 })).rejects.toMatchObject({ status: 403 });
 	});
 });
+
+describe("downloads", () => {
+	it("raw routes answer with EmDash's plugin response, as a file", async () => {
+		const r = (await call("reports/csv", { email: "owner@example.com", role: 20 }, { query: "?range=7&kind=orders" })) as { __emdashPluginResponse: boolean; status: number; headers: [string, string][]; body: { kind: string; value: string } };
+		expect(r).toMatchObject({ __emdashPluginResponse: true, status: 200, body: { kind: "text" } });
+		expect(Object.fromEntries(r.headers)["content-disposition"]).toMatch(/^attachment; filename="orders-\d{4}-\d{2}-\d{2}-\d{4}-\d{2}-\d{2}\.csv"$/);
+	});
+});

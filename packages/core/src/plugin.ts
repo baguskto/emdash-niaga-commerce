@@ -4,7 +4,7 @@
  * role check per route), the admin pages, and the cron tasks. The storefront API and webhooks are Astro routes the
  * niagaStorefront() integration injects (they set cookies, which plugin routes cannot).
  */
-import { definePlugin, PluginRouteError, type PluginContext, type RouteContext } from "emdash";
+import { definePlugin, PluginRouteError, pluginResponse, type PluginContext, type RouteContext } from "emdash";
 import { isProviderError, registry } from "emdash-niaga-commerce-contracts";
 import { adminProducts, productSheet, saveOptionAxes, saveProduct, saveVariantEdits, setProductMedia } from "./server/stock.js";
 import { courierOptions, listOrders, nextStep, orderDetail, resolveTab, tabCounts, workQueue } from "./server/admin-queue.js";
@@ -82,8 +82,12 @@ function route(methods: ("GET" | "POST")[], allow: (role: CommerceRole) => boole
 
 const anyRole = () => true;
 const adminLocale = (lang: string | null, fallback: string) => (lang === "id" ? "id-ID" : lang === "en" ? "en-US" : fallback);
+/** Raw routes answer with EmDash's pluginResponse() (a plain Response is refused by EmDash 1.7). */
 const download = (body: string | Uint8Array, filename: string, type: string) =>
-	new Response(body as BodyInit, { headers: { "content-type": type, "content-disposition": `attachment; filename="${filename}"`, "cache-control": "no-store" } });
+	pluginResponse({
+		headers: { "content-type": type, "content-disposition": `attachment; filename="${filename}"`, "cache-control": "no-store" },
+		body: typeof body === "string" ? { kind: "text", value: body } : { kind: "bytes", value: body },
+	});
 
 const fulfilmentCtx = (c: Commerce) => ({ settings: c.settings });
 const feeCtx = (c: Commerce, me: Caller) => ({ timeZone: c.settings.locale.timeZone, locale: me.locale });

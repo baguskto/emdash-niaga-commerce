@@ -1,6 +1,6 @@
 /** Products: the list (with low stock), the Shopee-style variant sheet, photos from the EmDash media library, import. */
 import { useEffect, useMemo, useState, type ChangeEvent, type ClipboardEvent } from "react";
-import { api, Badge, Field, Head, Notice, pageHref, Panel, States, useAction, useDate, useLoad, useMoney, useQuery, useSession, useT } from "./ui.js";
+import { api, Badge, Field, Head, Notice, pageHref, Panel, States, useAction, useDate, useLoad, useMoney, useQuery, showModal, useSession, useT } from "./ui.js";
 
 interface ProductRow {
 	id: number;
@@ -526,10 +526,7 @@ function MediaEditor({ sheet, onSaved }: { sheet: Sheet; onSaved: () => void }) 
 			)}
 			{picking && (
 				<dialog
-					open
-					ref={(el) => {
-						if (el && !el.open) el.showModal();
-					}}
+					ref={showModal}
 					onCancel={() => setPicking(false)}
 					aria-label={t("sheet.add_media")}
 				>

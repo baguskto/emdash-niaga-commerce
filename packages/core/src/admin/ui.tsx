@@ -422,6 +422,11 @@ export function States<T>({ state, what, empty, children }: { state: Loaded<T>; 
 	return <>{children(state.data)}</>;
 }
 
+/** Ref for a <dialog>: opens it as a modal once mounted (backdrop, focus kept inside, Escape fires onCancel). */
+export const showModal = (el: HTMLDialogElement | null) => {
+	if (el && !el.open) el.showModal();
+};
+
 export type Tone = "ok" | "warn" | "bad" | "info" | "muted";
 export const Badge = ({ tone = "muted", children }: { tone?: Tone; children: ReactNode }) => <span className={`ng-badge ${tone}`}>{children}</span>;
 

@@ -1,6 +1,6 @@
 /** Today (the work queue), the order list by work stage with bulk actions, and the order page. */
 import { Fragment, useState, type FormEvent } from "react";
-import { ageOf, api, Badge, Field, Head, Notice, pageHref, Panel, States, STATUS_TONE, useAction, useDate, useLabel, useLoad, useMoney, useQuery, useSession, useT } from "./ui.js";
+import { ageOf, api, Badge, Field, Head, Notice, pageHref, Panel, States, STATUS_TONE, useAction, useDate, useLabel, useLoad, useMoney, useQuery, showModal, useSession, useT } from "./ui.js";
 
 interface QueueItem {
 	key: "courier" | "print" | "ship" | "problem" | "returns" | "low_stock";
@@ -144,12 +144,14 @@ function OrderList() {
 		}
 	};
 
+	// The clicked tab is current at once; an old alias in the URL (FaRaQueen links) is resolved by the server.
+	const current = (TABS as readonly string[]).includes(tab) ? tab : (data.data?.tab ?? tab);
 	return (
 		<>
 			<Head title={t("orders.title")} />
 			<nav className="ng-stages" aria-label={t("orders.title")}>
 				{TABS.map((k) => (
-					<a key={k} className="ng-stage" href={pageHref("/orders", { tab: k })} aria-current={(data.data?.tab ?? tab) === k ? "page" : undefined} onClick={(e) => (e.preventDefault(), setSelected([]), setQ({ tab: k }))}>
+					<a key={k} className="ng-stage" href={pageHref("/orders", { tab: k })} aria-current={current === k ? "page" : undefined} onClick={(e) => (e.preventDefault(), setSelected([]), setQ({ tab: k }))}>
 						{label(`queue.tab.${k}`)} <span className="ng-count">{data.data?.counts[k] ?? ""}</span>
 					</a>
 				))}
@@ -509,10 +511,7 @@ function OrderDialog({ kind, address, busy, onClose, onSubmit }: { kind: "addres
 	const set = (k: string) => (e: { target: { value: string } }) => setV((x) => ({ ...x, [k]: e.target.value }));
 	return (
 		<dialog
-			open
-			ref={(el) => {
-				if (el && !el.open) el.showModal();
-			}}
+			ref={showModal}
 			onCancel={onClose}
 			aria-labelledby="ng-dialog-title"
 		>
