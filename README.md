@@ -16,6 +16,26 @@ EmDash Commerce for Indonesia: a complete online store plugin (products, variant
 Install the commerce plugin, then add the payment, shipping and print plugins you need. Each one can be swapped for
 another provider that implements the same contract.
 
+## Packages in this repository
+
+| Package | npm | What it is |
+|---|---|---|
+| [packages/contracts](packages/contracts) | `emdash-niaga-commerce-contracts` | Types, the cross-plugin registry, testing mocks and conformance suites. Provider plugins depend on it as a peer |
+| packages/core (coming in phase 2) | `emdash-niaga-commerce` | The store itself |
+
+## Development
+
+pnpm workspace, Node 22 or later.
+
+```bash
+pnpm install     # also builds packages/contracts
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+Commits are authored by the maintainer only; a `commit-msg` hook and the `authorship` workflow enforce it.
+
 ## Licence
 
 MIT
