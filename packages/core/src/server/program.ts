@@ -104,4 +104,36 @@ export function parseEtaText(text: string | null | undefined): { min: number; ma
 	return { min: a, max: b, unit: /jam|hour/i.test(m[3]!) ? "hours" : "days" };
 }
 
+export interface SizeTable {
+	sizes: { name: string; note: string }[];
+	rows: { label: string; values: string[] }[];
+}
+
+/**
+ * Reads a shop's size text ("Ukuran : Reguler (All Size Fit L)\nPanjang Baju : -/+ 45cm ...") into a table with one
+ * column per size. Returns null when the text does not follow that shape, so the page can show it as plain text.
+ */
+export function parseSizeInfo(text: string | null | undefined): SizeTable | null {
+	if (!text) return null;
+	const sizes: SizeTable["sizes"] = [];
+	const rows = new Map<string, string[]>();
+	for (const raw of text.split("\n")) {
+		const line = raw.trim();
+		const size = line.match(/^(?:ukuran|size)\s*:\s*([^()]+?)\s*(?:\(([^)]*)\))?$/i);
+		if (size) {
+			sizes.push({ name: size[1]!.trim(), note: (size[2] ?? "").trim() });
+			continue;
+		}
+		const m = line.match(/^([a-z ]+?)\s*:\s*(?:-?\/?\+?\s*)?(\d+(?:[.,]\d+)?)\s*cm$/i);
+		if (m && sizes.length) {
+			const label = m[1]!.trim().replace(/\b\w/g, (c) => c.toUpperCase());
+			const vals = rows.get(label) ?? [];
+			vals[sizes.length - 1] = m[2]!.replace(".", ",");
+			rows.set(label, vals);
+		}
+	}
+	if (!sizes.length || !rows.size) return null;
+	return { sizes, rows: [...rows].map(([label, values]) => ({ label, values: sizes.map((_, i) => values[i] ?? "-") })) };
+}
+
 export { zonedDay };
