@@ -5,10 +5,11 @@
  * niagaStorefront() integration injects (they set cookies, which plugin routes cannot).
  */
 import { definePlugin, PluginRouteError, type PluginContext, type RouteContext } from "emdash";
-import { registerPaymentProvider, registerShippingProvider, registry } from "emdash-niaga-commerce-contracts";
+import { isProviderError, registry } from "emdash-niaga-commerce-contracts";
 import { adminProducts, productSheet, saveOptionAxes, saveProduct, saveVariantEdits, setProductMedia } from "./server/stock.js";
 import { courierOptions, listOrders, nextStep, orderDetail, resolveTab, tabCounts, workQueue } from "./server/admin-queue.js";
 import { importCatalog, listCategories, saveCategory } from "./server/catalog.js";
+import { createDocumentSource } from "./server/documents.js";
 import { first, type Db } from "./server/db.js";
 import { failedDeliveries, latestEvents, redeliver } from "./server/events.js";
 import { getFeeInvoice, invoiceCsv, invoiceFileName, issueFeeInvoice, listFeeInvoices, previewFeeInvoice, setFeeInvoiceStatus } from "./server/fees/invoices.js";
@@ -23,7 +24,7 @@ import { dailyCsv, ordersCsv, resolveRange, salesReport } from "./server/reports
 import { updateStoreSettings, validateSettings, deepMerge, DEFAULT_SETTINGS, type StoreSettings } from "./server/settings.js";
 import { batchCsv, createBatch, listBatches, setBatchStatus, type NewBatch } from "./server/vouchers.js";
 import { idsFrom } from "./server/util.js";
-import { commerce, configureHost, forgetSettings, hostOptions, setEmailSender, type Commerce, type NiagaCommerceOptions } from "./runtime/host.js";
+import { commerce, configureHost, forgetSettings, hostOptions, readyDb, setEmailSender, storeSettings, type Commerce, type NiagaCommerceOptions } from "./runtime/host.js";
 import { CRON_TASKS, daily, everyMinute, everyTwoHours } from "./runtime/maintenance.js";
 import { ADMIN_PAGES, PLUGIN_ID, PLUGIN_VERSION } from "./descriptor.js";
 
@@ -33,6 +34,8 @@ interface Caller {
 	email: string;
 	role: CommerceRole;
 	actor: string;
+	/** The admin's language for labels, messages and CSV headers ("lang" query); stored text and documents use the store's. */
+	locale: string;
 }
 
 type Ctx = RouteContext<unknown> & PluginContext;
@@ -60,15 +63,17 @@ function route(methods: ("GET" | "POST")[], allow: (role: CommerceRole) => boole
 			const c = await commerce();
 			const user = ctx.user;
 			const role = await resolveRole(c.db, user ? { email: user.email, role: user.role, name: user.name } : null);
-			const locale = c.settings.locale.defaultLocale;
+			const q = new URL(ctx.request.url).searchParams;
+			const locale = adminLocale(q.get("lang"), c.settings.locale.defaultLocale);
 			if (!user || !role) throw PluginRouteError.forbidden(t(locale, "roles.forbidden"));
 			if (!allow(role)) throw new PluginRouteError("FORBIDDEN", t(locale, "roles.forbidden"), 403);
 			await touchRole(c.db, user.email).catch(() => undefined);
-			const q = new URL(ctx.request.url).searchParams;
 			try {
-				return await handler(c, ctx, { email: user.email, role, actor: user.email }, q, asObject(ctx.input));
+				return await handler(c, ctx, { email: user.email, role, actor: user.email, locale }, q, asObject(ctx.input));
 			} catch (err) {
 				if (isNiagaError(err)) throw new PluginRouteError(err.code.toUpperCase(), err.localize(locale), err.status, { key: err.key, params: err.params, details: err.details });
+				// A gateway or carrier refusal is the provider's answer, not a crash: say who answered and what.
+				if (isProviderError(err)) throw new PluginRouteError("PROVIDER", t(locale, "provider.failed", { provider: err.provider, error: err.message.slice(0, 200) }), 502, { code: err.code });
 				throw err;
 			}
 		},
@@ -76,13 +81,14 @@ function route(methods: ("GET" | "POST")[], allow: (role: CommerceRole) => boole
 }
 
 const anyRole = () => true;
+const adminLocale = (lang: string | null, fallback: string) => (lang === "id" ? "id-ID" : lang === "en" ? "en-US" : fallback);
 const download = (body: string | Uint8Array, filename: string, type: string) =>
 	new Response(body as BodyInit, { headers: { "content-type": type, "content-disposition": `attachment; filename="${filename}"`, "cache-control": "no-store" } });
 
 const fulfilmentCtx = (c: Commerce) => ({ settings: c.settings });
-const feeCtx = (c: Commerce) => ({ timeZone: c.settings.locale.timeZone, locale: c.settings.locale.defaultLocale });
-const requireFees = (c: Commerce) => {
-	if (!c.settings.feeModule.enabled) throw new PluginRouteError("NOT_FOUND", t(c.settings.locale.defaultLocale, "fees.module_off"), 404);
+const feeCtx = (c: Commerce, me: Caller) => ({ timeZone: c.settings.locale.timeZone, locale: me.locale });
+const requireFees = (c: Commerce, me: Caller) => {
+	if (!c.settings.feeModule.enabled) throw new PluginRouteError("NOT_FOUND", t(me.locale, "fees.module_off"), 404);
 };
 
 async function orderPayment(c: Commerce, db: Db, id: number) {
@@ -109,14 +115,14 @@ const routes = {
 		failedEvents: (await failedDeliveries(c.db)).filter((d) => d.status === "failed").length,
 	})),
 
-	orders: route(["GET"], anyRole, async (c, _ctx, _me, q) => {
+	orders: route(["GET"], anyRole, async (c, _ctx, me, q) => {
 		const f = Object.fromEntries(["tab", "q", "from", "to", "source", "courier", "method", "printed", "payment", "shipping"].map((k) => [k, q.get(k) ?? undefined]).filter(([, v]) => v));
 		const tz = c.settings.locale.timeZone;
 		const rows = await listOrders(c.db, f, tz);
 		return { tab: resolveTab(f.tab).key, counts: await tabCounts(c.db, f, tz), couriers: await courierOptions(c.db), rows: rows.map((r) => ({ ...r, next: nextStep(r) })) };
 	}),
 
-	order: route(["GET"], anyRole, async (c, _ctx, _me, q) => {
+	order: route(["GET"], anyRole, async (c, _ctx, me, q) => {
 		const d = await orderDetail(c.db, num(q.get("id")));
 		if (!d) throw PluginRouteError.notFound();
 		const shipments = d.shipments as { status: string; waybill: string | null; label_printed_at: string | null }[];
@@ -124,11 +130,18 @@ const routes = {
 		return { ...d, next: nextStep({ status: String(d.order.status), waybill: live?.waybill ?? null, printed_at: live?.label_printed_at ?? null, shipment_status: live?.status ?? null }) };
 	}),
 
+	/** The carrier label data of the live shipment (fetched from the carrier once, then kept), for printing by hand. */
+	"order/label": route(["GET"], anyRole, async (c, _ctx, me, q) => {
+		const doc = await createDocumentSource({ db: () => c.db, settings: () => c.settings, shipping: (id) => c.shipping(id) }).shipment(String(num(q.get("id"))));
+		if (!doc) throw PluginRouteError.notFound();
+		return doc;
+	}),
+
 	"orders/action": route(["POST"], anyRole, async (c, _ctx, me, _q, b) => {
 		const ids = idsFrom(b.ids ?? b.id);
 		const action = str(b.action);
 		const ctx = fulfilmentCtx(c);
-		const locale = c.settings.locale.defaultLocale;
+		const locale = me.locale;
 		const results: { id: number; ok: boolean; message?: string }[] = [];
 		const each = async (fn: (id: number) => Promise<{ ok: boolean; message?: string }>) => {
 			for (const id of ids) {
@@ -192,7 +205,7 @@ const routes = {
 
 	"orders/address": route(["POST"], anyRole, async (c, _ctx, me, _q, b) => {
 		const r = await updateShippingAddress(c.db, num(b.id), { recipient: str(b.recipient), phone: str(b.phone), line1: str(b.line1) }, me.actor, fulfilmentCtx(c));
-		return r.ok ? r : { ok: false, message: t(c.settings.locale.defaultLocale, r.key) };
+		return r.ok ? r : { ok: false, message: t(me.locale, r.key) };
 	}),
 
 	returns: route(["GET"], anyRole, async (c, _ctx, _me, q) => ({ rows: await listReturns(c.db, (q.get("status") as "open" | "closed" | null) ?? "open") })),
@@ -224,7 +237,7 @@ const routes = {
 		categories: await listCategories(c.db),
 	})),
 
-	product: route(["GET"], anyRole, async (c, _ctx, _me, q) => {
+	product: route(["GET"], anyRole, async (c, _ctx, me, q) => {
 		const sheet = await productSheet(c.db, num(q.get("id")));
 		if (!sheet) throw PluginRouteError.notFound();
 		return sheet;
@@ -236,7 +249,7 @@ const routes = {
 
 	"product/variants": route(["POST"], anyRole, async (c, _ctx, me, _q, b) => {
 		const r = await saveVariantEdits(c.db, num(b.productId), (Array.isArray(b.edits) ? b.edits : []) as never, { actor: me.actor, ...(b.note ? { note: str(b.note) } : {}) });
-		const locale = c.settings.locale.defaultLocale;
+		const locale = me.locale;
 		return { ...r, errors: r.errors.map((e) => ({ ...e, message: `${e.sku ? `${e.sku}: ` : ""}${t(locale, e.key, e.params)}` })) };
 	}),
 
@@ -293,8 +306,8 @@ const routes = {
 		return { rows: await listRoles(c.db) };
 	}),
 
-	reports: route(["GET"], canSeeSales, async (c, _ctx, _me, q) => {
-		const ctx = { ...feeCtx(c) };
+	reports: route(["GET"], canSeeSales, async (c, _ctx, me, q) => {
+		const ctx = { ...feeCtx(c, me) };
 		const r = resolveRange({ range: q.get("range"), from: q.get("from"), to: q.get("to") }, ctx);
 		const report = await salesReport(c.db, r, ctx);
 		return { range: r, ...report, prevProducts: Object.fromEntries(report.prevProducts), prevVariants: Object.fromEntries(report.prevVariants) };
@@ -302,8 +315,8 @@ const routes = {
 	"reports/csv": route(
 		["GET"],
 		canSeeSales,
-		async (c, _ctx, _me, q) => {
-			const ctx = feeCtx(c);
+		async (c, _ctx, me, q) => {
+			const ctx = feeCtx(c, me);
 			const r = resolveRange({ range: q.get("range"), from: q.get("from"), to: q.get("to") }, ctx);
 			if (q.get("kind") === "orders") return download(await ordersCsv(c.db, r, ctx), `orders-${r.from}-${r.to}.csv`, "text/csv; charset=utf-8");
 			return download(dailyCsv((await salesReport(c.db, r, ctx)).days, ctx), `sales-${r.from}-${r.to}.csv`, "text/csv; charset=utf-8");
@@ -311,9 +324,9 @@ const routes = {
 		{ raw: true },
 	),
 
-	fees: route(["GET"], canSeeFees, async (c, _ctx, _me, q) => {
-		requireFees(c);
-		const ctx = feeCtx(c);
+	fees: route(["GET"], canSeeFees, async (c, _ctx, me, q) => {
+		requireFees(c, me);
+		const ctx = feeCtx(c, me);
 		const period = resolvePeriod({ period: q.get("period"), from: q.get("from"), to: q.get("to") }, ctx);
 		const lines = await loadFeeLines(c.db, period);
 		const filtered = sortLines(filterLines(lines, { method: q.get("method") ?? undefined, status: q.get("status") ?? undefined, gateway: q.get("gateway") ?? undefined, q: q.get("q") ?? undefined }), q.get("sort"), q.get("dir"));
@@ -330,9 +343,9 @@ const routes = {
 	"fees/csv": route(
 		["GET"],
 		canSeeFees,
-		async (c, _ctx, _me, q) => {
-			requireFees(c);
-			const ctx = feeCtx(c);
+		async (c, _ctx, me, q) => {
+			requireFees(c, me);
+			const ctx = feeCtx(c, me);
 			if (q.get("statement")) {
 				const inv = await getFeeInvoice(c.db, num(q.get("statement")));
 				if (!inv) throw PluginRouteError.notFound();
@@ -347,32 +360,32 @@ const routes = {
 	"fees/pdf": route(
 		["GET"],
 		canSeeFees,
-		async (c, _ctx, _me, q) => {
-			requireFees(c);
+		async (c, _ctx, me, q) => {
+			requireFees(c, me);
 			const inv = await getFeeInvoice(c.db, num(q.get("statement")));
 			if (!inv) throw PluginRouteError.notFound();
 			const replaces = inv.replacesId ? await getFeeInvoice(c.db, inv.replacesId) : null;
 			const { renderFeeInvoicePdf } = await import("./server/fees/pdf.js");
-			const ctx = feeCtx(c);
+			const ctx = feeCtx(c, me);
 			return download(await renderFeeInvoicePdf(inv, { ...ctx, replacesNumber: replaces?.number ?? null }), invoiceFileName(inv, "pdf", ctx.locale), "application/pdf");
 		},
 		{ raw: true },
 	),
 	"fees/rates": route(["POST"], canSeeFees, async (c, _ctx, me, _q, b) => {
-		requireFees(c);
+		requireFees(c, me);
 		return addRates(c.db, b as never, me.actor, { timeZone: c.settings.locale.timeZone });
 	}),
-	"fees/preview": route(["GET"], canSeeFees, async (c, _ctx, _me, q) => {
-		requireFees(c);
+	"fees/preview": route(["GET"], canSeeFees, async (c, _ctx, me, q) => {
+		requireFees(c, me);
 		const p = await previewFeeInvoice(c.db, str(q.get("from")), str(q.get("to")), invoiceCtx(c));
 		return { summary: p.summary, lines: p.lines.length, overlap: p.overlap, periodOpen: p.periodOpen, label: p.label };
 	}),
 	"fees/issue": route(["POST"], canSeeFees, async (c, _ctx, me, _q, b) => {
-		requireFees(c);
+		requireFees(c, me);
 		return issueFeeInvoice(c.db, { from: str(b.from), to: str(b.to), notes: b.notes ? str(b.notes) : null, replacesId: b.replacesId ? num(b.replacesId) : null, actor: me.actor }, invoiceCtx(c));
 	}),
 	"fees/status": route(["POST"], canSeeFees, async (c, _ctx, me, _q, b) => {
-		requireFees(c);
+		requireFees(c, me);
 		return setFeeInvoiceStatus(c.db, num(b.id), str(b.status) as never, me.actor, { reason: str(b.reason) });
 	}),
 
@@ -396,6 +409,12 @@ const invoiceCtx = (c: Commerce) => ({
 
 export function createPlugin(options: NiagaCommerceOptions = {}) {
 	configureHost(options);
+	// Print plugins (emdash-niaga-autoprint) read order documents and carrier labels through the shared registry.
+	registry().documentSource = createDocumentSource({
+		db: readyDb,
+		settings: async () => storeSettings(await readyDb()),
+		shipping: async (id) => (await commerce()).shipping(id),
+	});
 	return definePlugin({
 		id: PLUGIN_ID,
 		version: PLUGIN_VERSION,
@@ -420,12 +439,5 @@ export function createPlugin(options: NiagaCommerceOptions = {}) {
 }
 
 export default createPlugin;
-
-/** Registers the contracts' mock providers (local development and the example store). Never in production builds. */
-export async function registerMockProviders() {
-	const { MockPaymentProvider, MockShippingProvider } = await import("emdash-niaga-commerce-contracts/testing");
-	if (!registry().payments.has("mock-payment")) registerPaymentProvider(new MockPaymentProvider());
-	if (!registry().shipping.has("mock-shipping")) registerShippingProvider(new MockShippingProvider());
-}
 
 export { DEFAULT_SETTINGS, deepMerge, validateSettings, type StoreSettings, type MessageKey };

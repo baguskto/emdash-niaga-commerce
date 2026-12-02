@@ -12,7 +12,7 @@
 import { fileURLToPath } from "node:url";
 import type { AstroIntegration } from "astro";
 
-export { niagaCommerce, PLUGIN_ID, PLUGIN_VERSION, ADMIN_PAGES } from "./descriptor.js";
+export { niagaCommerce, niagaMockProviders, PLUGIN_ID, PLUGIN_VERSION, ADMIN_PAGES, type NiagaMockProvidersOptions } from "./descriptor.js";
 export type { NiagaCommerceOptions } from "./runtime/host.js";
 export type { StoreSettings } from "./server/settings.js";
 

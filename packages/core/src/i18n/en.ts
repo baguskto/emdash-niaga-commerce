@@ -171,6 +171,7 @@ export const en = {
 	"shipment.too_late_to_cancel": "The courier has already picked this parcel up; it can no longer be cancelled.",
 	"shipment.cancel_unsupported": "This shipping provider cannot cancel through the API. Cancel it in the provider's dashboard.",
 	"shipment.no_provider": "No shipping provider is configured.",
+	"provider.failed": "{provider} answered: {error}",
 
 	"returns.not_paid": "Only a paid order can have a return.",
 	"returns.not_found": "Return case not found.",

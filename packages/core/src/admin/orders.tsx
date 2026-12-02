@@ -1,5 +1,5 @@
 /** Today (the work queue), the order list by work stage with bulk actions, and the order page. */
-import { useState, type FormEvent } from "react";
+import { Fragment, useState, type FormEvent } from "react";
 import { ageOf, api, Badge, Field, Head, Notice, pageHref, Panel, States, STATUS_TONE, useAction, useDate, useLabel, useLoad, useMoney, useQuery, useSession, useT } from "./ui.js";
 
 interface QueueItem {
@@ -245,7 +245,7 @@ function OrderList() {
 										)}
 										{o.next === "print" && (
 											<button type="button" className="ng-small" disabled={action.busy} onClick={() => runBulk([o.id], "printed")}>
-												{t("orders.bulk.printed", { n: 1 })}
+												{t("order.mark_printed")}
 											</button>
 										)}
 										{o.next === "handover" && (
@@ -330,7 +330,7 @@ function OrderDetail({ id }: { id: number }) {
 									)}
 									{x.next === "print" && (
 										<button type="button" className="ng-primary" disabled={action.busy} onClick={() => act("printed")}>
-											{t("orders.bulk.printed", { n: 1 })}
+											{t("order.mark_printed")}
 										</button>
 									)}
 									{x.next === "handover" && (
@@ -401,6 +401,7 @@ function OrderDetail({ id }: { id: number }) {
 											))}
 										</ul>
 									)}
+									{live?.waybill && <LabelCard orderId={id} />}
 								</Panel>
 								<Panel title={t("order.timeline")}>
 									<ol className="ng-timeline">
@@ -564,5 +565,59 @@ function OrderDialog({ kind, address, busy, onClose, onSubmit }: { kind: "addres
 				</div>
 			</form>
 		</dialog>
+	);
+}
+
+interface LabelDoc {
+	label: { waybill: string; courierName: string; serviceName: string; routingCode?: string; weightGrams?: number; items?: { name: string; qty: number }[]; carrierMarks?: string[] };
+	previousPrints: number;
+}
+
+/** The carrier's label data, loaded on demand: enough to write or check a label by hand when no print station runs. */
+function LabelCard({ orderId }: { orderId: number }) {
+	const t = useT();
+	const [doc, setDoc] = useState<LabelDoc | null>(null);
+	const action = useAction();
+	return (
+		<details
+			style={{ marginTop: 10 }}
+			onToggle={async (e) => {
+				if ((e.currentTarget as HTMLDetailsElement).open && !doc) {
+					const r = await action.run(() => api<LabelDoc>("order/label", { query: { id: orderId } }));
+					if (r) setDoc(r);
+				}
+			}}
+		>
+			<summary>{t("order.label_show")}</summary>
+			{action.message && <Notice tone={action.message.tone}>{action.message.text}</Notice>}
+			{doc && (
+				<dl className="ng-kv" style={{ margin: "6px 0 0" }}>
+					<dt>{t("order.waybill")}</dt>
+					<dd style={{ fontWeight: 700 }}>{doc.label.waybill}</dd>
+					<dt>{t("orders.courier")}</dt>
+					<dd>
+						{doc.label.courierName} {doc.label.serviceName}
+					</dd>
+					{doc.label.routingCode && (
+						<>
+							<dt>{t("order.routing")}</dt>
+							<dd style={{ fontWeight: 700 }}>{doc.label.routingCode}</dd>
+						</>
+					)}
+					{doc.label.weightGrams != null && (
+						<>
+							<dt>{t("order.weight")}</dt>
+							<dd>{doc.label.weightGrams} g</dd>
+						</>
+					)}
+					{doc.label.items?.map((i, k) => (
+						<Fragment key={k}>
+							<dt className="ng-wrap">{i.name}</dt>
+							<dd>{i.qty}</dd>
+						</Fragment>
+					))}
+				</dl>
+			)}
+		</details>
 	);
 }

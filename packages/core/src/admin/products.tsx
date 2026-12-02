@@ -152,7 +152,7 @@ function NewProduct() {
 }
 
 interface Sheet {
-	product: Record<string, unknown> & { id: number; name: string; slug: string; status: string; currency: string; base_price: number };
+	product: Record<string, unknown> & { id: number; name: string; slug: string; status: string; currency: string; base_price: number; weight_grams: number | null };
 	variants: { id: number; sku: string; option1: string | null; option2: string | null; price: number | null; stock: number; reserved: number; weight_grams: number | null; status: string }[];
 	media: { media_id: string; url: string | null; kind: string; alt: string | null }[];
 	axes: { name: string; values: string[] }[];
@@ -265,7 +265,7 @@ function VariantSheet({ sheet, onSaved }: { sheet: Sheet; onSaved: () => void })
 	return (
 		<Panel title={t("sheet.variants")}>
 			<p className="ng-muted" style={{ marginBottom: 10 }}>
-				{t("sheet.variants_help")}
+				{t("sheet.variants_help")} {t("sheet.empty_default")}
 			</p>
 			{action.message && <Notice tone={action.message.tone}>{action.message.text}</Notice>}
 			<div className="ng-sheet">
@@ -291,20 +291,30 @@ function VariantSheet({ sheet, onSaved }: { sheet: Sheet; onSaved: () => void })
 						{t("sheet.apply")}
 					</button>
 				</div>
+				<div className="ng-sheet-row ng-sheet-head" aria-hidden="true">
+					<span>{t("sheet.variant")}</span>
+					<span>{t("sheet.price")}</span>
+					<span>{t("sheet.stock")}</span>
+					<span>{t("sheet.weight")}</span>
+					<span>{t("sheet.active")}</span>
+				</div>
 				{rows.map((r, i) => (
 					<div key={r.id} className={`ng-sheet-row${r.active ? "" : " ng-off"}`}>
 						<span className="ng-sheet-label">
-							<strong className="ng-wrap">{r.label}</strong>
+							<span>
+								<strong className="ng-wrap">{r.label}</strong>
+								{r.reserved > 0 && <span className="ng-muted"> · {t("sheet.held", { n: r.reserved })}</span>}
+							</span>
 							<input aria-label={`${r.label}: ${t("sheet.sku")}`} value={r.sku} onChange={(e) => set(i, "sku", e.target.value)} className="ng-sku" />
 						</span>
 						<Field label={t("sheet.price")}>
-							<input inputMode="numeric" placeholder={t("sheet.price_default")} value={r.price} onChange={(e) => set(i, "price", e.target.value)} onPaste={paste(i, "price")} />
+							<input inputMode="numeric" placeholder={String(sheet.product.base_price)} value={r.price} onChange={(e) => set(i, "price", e.target.value)} onPaste={paste(i, "price")} />
 						</Field>
-						<Field label={t("sheet.stock")} {...(r.reserved ? { hint: t("sheet.held", { n: r.reserved }) } : {})}>
+						<Field label={t("sheet.stock")}>
 							<input inputMode="numeric" value={r.stock} onChange={(e) => set(i, "stock", e.target.value)} onPaste={paste(i, "stock")} />
 						</Field>
 						<Field label={t("sheet.weight")}>
-							<input inputMode="numeric" value={r.weight} onChange={(e) => set(i, "weight", e.target.value)} onPaste={paste(i, "weight")} />
+							<input inputMode="numeric" placeholder={String(sheet.product.weight_grams ?? "")} value={r.weight} onChange={(e) => set(i, "weight", e.target.value)} onPaste={paste(i, "weight")} />
 						</Field>
 						<label className="ng-check">
 							<input type="checkbox" checked={r.active} onChange={(e) => set(i, "active", e.target.checked)} />
@@ -327,14 +337,16 @@ function VariantSheet({ sheet, onSaved }: { sheet: Sheet; onSaved: () => void })
 /** The sheet is a stack of cards on a phone and one row per variant from 900 px. */
 const SHEET_CSS = `
 .ng .ng-sheet{display:grid;gap:8px}
-.ng .ng-sheet-row{display:grid;gap:8px;grid-template-columns:1fr 1fr 1fr;align-items:end;padding:10px;border:1px solid var(--ng-hair);border-radius:8px}
+.ng .ng-sheet-row{display:grid;gap:8px;grid-template-columns:1fr 1fr 1fr;align-items:start;padding:10px;border:1px solid var(--ng-hair);border-radius:8px}
+.ng .ng-sheet-head{display:none}
 .ng .ng-sheet-row .ng-sheet-label{grid-column:1/-1;display:grid;gap:4px}
 .ng .ng-sheet-row .ng-check{grid-column:1/-1}
 .ng .ng-sheet-all{background:var(--ng-sunk);border-color:transparent}
 .ng .ng-sheet-all>button{grid-column:1/-1}
 .ng .ng-sheet-row.ng-off{opacity:.7}
 .ng .ng-sku{min-height:36px;font-size:13px}
-@media(min-width:900px){.ng .ng-sheet-row{grid-template-columns:minmax(0,1.6fr) 1fr 1fr 1fr auto;align-items:center}
+@media(min-width:900px){.ng .ng-sheet-row{grid-template-columns:minmax(0,1.6fr) 1fr 1fr 1fr 110px;align-items:center}
+.ng .ng-sheet-head{display:grid;border:0;padding:0 10px;font-size:12px;font-weight:600;color:var(--ng-subtle)}
 .ng .ng-sheet-row .ng-sheet-label,.ng .ng-sheet-row .ng-check{grid-column:auto}.ng .ng-sheet-all>button{grid-column:auto}
 .ng .ng-sheet-row .ng-field>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
 `;

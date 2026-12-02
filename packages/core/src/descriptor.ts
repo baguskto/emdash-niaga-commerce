@@ -35,3 +35,26 @@ export function niagaCommerce(options: NiagaCommerceOptions = {}): PluginDescrip
 		options,
 	};
 }
+
+export const MOCK_PLUGIN_ID = "niaga-mock-providers";
+
+export interface NiagaMockProvidersOptions {
+	/** Where the mock gateway's "payment page" lives; the example store serves one at /mock-pay/<invoice>. */
+	paymentBaseUrl?: string;
+}
+
+/**
+ * Mock payment and shipping providers (the contracts' mocks) for local development and demos. Their secrets come from
+ * MOCK_PAYMENT_WEBHOOK_TOKEN and MOCK_SHIPPING_WEBHOOK_TOKEN. Never list it in a production site.
+ */
+export function niagaMockProviders(options: NiagaMockProvidersOptions = {}): PluginDescriptor<NiagaMockProvidersOptions> {
+	return {
+		id: MOCK_PLUGIN_ID,
+		version: PLUGIN_VERSION,
+		displayName: "Niaga mock providers",
+		description: "Mock payments and shipping for trying Niaga without accounts. Not for production.",
+		format: "native",
+		entrypoint: "emdash-niaga-commerce/mock",
+		options,
+	};
+}

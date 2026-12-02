@@ -173,6 +173,7 @@ export const id: Record<keyof typeof en, string> = {
 	"shipment.too_late_to_cancel": "Paket sudah diambil kurir dan tidak bisa dibatalkan lagi.",
 	"shipment.cancel_unsupported": "Penyedia pengiriman ini tidak bisa membatalkan lewat API. Batalkan di dashboard penyedia.",
 	"shipment.no_provider": "Belum ada penyedia pengiriman yang diatur.",
+	"provider.failed": "{provider} menjawab: {error}",
 
 	"returns.not_paid": "Retur hanya untuk pesanan yang sudah dibayar.",
 	"returns.not_found": "Kasus retur tidak ditemukan.",

@@ -30,9 +30,12 @@ export class ApiError extends Error {
 	}
 }
 
+/** The admin's language, sent as `lang` so labels, messages and CSV headers come back in it. */
+let apiLang = "";
+
 /** EmDash's private plugin routes need the X-EmDash-Request header (CSRF) and the session cookie. */
 export async function api<T>(route: string, opts: { method?: "GET" | "POST"; body?: unknown; query?: Record<string, string | number | null | undefined> } = {}): Promise<T> {
-	const q = new URLSearchParams();
+	const q = new URLSearchParams(apiLang ? { lang: apiLang } : {});
 	for (const [k, v] of Object.entries(opts.query ?? {})) if (v != null && v !== "") q.set(k, String(v));
 	const res = await fetch(`${PLUGIN_BASE}${route}${q.size ? `?${q}` : ""}`, {
 		method: opts.method ?? (opts.body === undefined ? "GET" : "POST"),
@@ -47,7 +50,7 @@ export async function api<T>(route: string, opts: { method?: "GET" | "POST"; bod
 
 /** Downloads a raw route (CSV, PDF) as a file. */
 export async function downloadFile(route: string, query: Record<string, string | number | null | undefined> = {}) {
-	const q = new URLSearchParams();
+	const q = new URLSearchParams(apiLang ? { lang: apiLang } : {});
 	for (const [k, v] of Object.entries(query)) if (v != null && v !== "") q.set(k, String(v));
 	const res = await fetch(`${PLUGIN_BASE}${route}${q.size ? `?${q}` : ""}`, { credentials: "same-origin", headers: { "X-EmDash-Request": "1" } });
 	if (!res.ok) throw new ApiError(`${res.status} ${res.statusText}`, res.status);
@@ -327,6 +330,7 @@ function Styles() {
 /** Wraps every page: loads the session (role, store, language) once, then renders the page. */
 export function AdminPage({ page, children }: { page: string; children: () => ReactNode }) {
 	const me = useLoad(loadMe, []);
+	if (me.data) apiLang = pickLang(me.data);
 	return (
 		<div className="ng">
 			<Styles />

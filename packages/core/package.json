@@ -41,6 +41,10 @@
 			"types": "./dist/runtime/host.d.ts",
 			"import": "./dist/runtime/host.js"
 		},
+		"./mock": {
+			"types": "./dist/mock.d.ts",
+			"import": "./dist/mock.js"
+		},
 		"./admin": {
 			"types": "./dist/admin/index.d.ts",
 			"import": "./dist/admin/index.js"

@@ -51,6 +51,14 @@ describe("descriptor and admin entry", () => {
 		for (const [name, r] of Object.entries(p.routes)) expect(r.permission, name).toBe("content:read_drafts");
 		expect(Object.entries(p.routes).filter(([, r]) => r.response === "raw").map(([n]) => n).sort()).toEqual(["fees/csv", "fees/pdf", "reports/csv", "vouchers/csv"]);
 	});
+
+	it("gives print plugins the order document source through the shared registry", async () => {
+		const { registry } = await import("emdash-niaga-commerce-contracts");
+		const src = registry().documentSource;
+		expect(src).toBeDefined();
+		await expect(src!.order("999")).resolves.toBeNull();
+		await expect(src!.packable(["999"])).resolves.toMatchObject({ ok: [], skipped: [{ orderId: "999", reason: "not_found" }] });
+	});
 });
 
 describe("commerce roles on the private routes", () => {
