@@ -122,7 +122,14 @@ describe("MockShippingProvider", () => {
 		expect(a).toMatchObject({ status: "confirmed", waybill: "MOCK00000001", price: { amount: 12000, currency: "IDR" } });
 		ship.advance(a.providerShipmentId, "picked_up", { at: "2026-12-02T05:00:00.000Z" });
 		expect((await ship.track(r, a.providerShipmentId)).events.map((e) => e.status)).toEqual(["confirmed", "picked_up"]);
-		expect(await ship.labelData(r, a.providerShipmentId)).toMatchObject({ waybill: "MOCK00000001", barcode: { symbology: "code128" }, courierName: "JNE" });
+		expect(await ship.labelData(r, a.providerShipmentId)).toMatchObject({
+			waybill: "MOCK00000001",
+			barcode: { symbology: "code128" },
+			courierName: "JNE",
+			serviceCode: "reg",
+			weightGrams: 400,
+			items: [{ name: "Bailey Cardi Rajut", description: "Hitam, Reguler", sku: "BAILEY-HITAM-REG", quantity: 1, weightGrams: 400 }],
+		});
 		await expect(ship.cancel(r, a.providerShipmentId, "late")).rejects.toMatchObject({ code: "conflict" });
 	});
 

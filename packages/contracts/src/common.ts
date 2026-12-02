@@ -15,7 +15,7 @@
  */
 
 /** Semver of this contract set. Plugins declare the range they implement; core refuses an incompatible provider. */
-export const CONTRACT_VERSION = "0.1.0";
+export const CONTRACT_VERSION = "0.2.0";
 
 /** ISO 4217 code, upper case: "IDR", "USD", "SGD". */
 export type CurrencyCode = string;

@@ -20,33 +20,18 @@ providers are stateless adapters: core injects `fetch`, credentials and settings
 
 ## Install
 
-From npm, once 0.1.0 is published:
-
 ```bash
-pnpm add -D emdash-niaga-commerce-contracts   # plus a peer dependency "emdash-niaga-commerce-contracts": "^0.1.0"
+pnpm add -D emdash-niaga-commerce-contracts
 ```
 
-Before that, install from git (pnpm, which supports a package inside a monorepo):
+A provider plugin lists it as a peer (shared with core) and as a dev dependency for its own tests:
 
 ```jsonc
-// package.json of a provider plugin
 {
-  "peerDependencies": { "emdash-niaga-commerce-contracts": "^0.1.0" },
-  "devDependencies": {
-    "emdash-niaga-commerce-contracts": "github:baguskto/emdash-niaga-commerce#<commit>&path:/packages/contracts"
-  }
+  "peerDependencies": { "emdash-niaga-commerce-contracts": "^0.2.0" },
+  "devDependencies": { "emdash-niaga-commerce-contracts": "^0.2.0" }
 }
 ```
-
-The package builds itself on install (`prepare`). pnpm 10 and later only run that script for dependencies you allow,
-so add it to `pnpm-workspace.yaml`:
-
-```yaml
-allowBuilds:
-  "emdash-niaga-commerce-contracts": true
-```
-
-After the npm release the git reference becomes `"^0.1.0"`.
 
 ## Registering a provider
 
@@ -66,7 +51,7 @@ plugins register here instead of declaring hooks for each other.
 
 ## Versioning
 
-`CONTRACT_VERSION` (now `0.1.0`) is separate from the npm version. Each provider declares the range it implements in
+`CONTRACT_VERSION` (now `0.2.0`) is separate from the npm version. Each provider declares the range it implements in
 `ProviderInfo.contract`, for example `"^0.1.0"`. `isCompatible()` accepts the same major and, during 0.x, the same minor
 at or below core's patch; it refuses another 0.x minor because a 0.x minor may break. From 1.0, any minor at or above
 the provider's is accepted.

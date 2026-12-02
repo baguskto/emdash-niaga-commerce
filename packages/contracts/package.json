@@ -1,6 +1,6 @@
 {
   "name": "emdash-niaga-commerce-contracts",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Contracts between the Niaga commerce plugins for EmDash: payment, shipping, print and notification providers, commerce events, and the cross-plugin registry. Includes testing mocks and contract conformance suites.",
   "license": "MIT",
   "author": "Bagus Kurnianto Labamu",
@@ -51,9 +51,9 @@
   },
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
-    "prepare": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "prepack": "rm -rf dist && tsc -p tsconfig.build.json"
   },
   "devDependencies": {
     "typescript": "^6.0.3",

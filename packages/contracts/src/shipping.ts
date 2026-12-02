@@ -128,6 +128,17 @@ export interface Tracking {
 	events: TrackingEvent[];
 }
 
+/** One parcel line as the carrier recorded it, for the label. No prices. */
+export interface LabelItem {
+	name: string;
+	/** Variant or free text as sent to the carrier ("Hitam, Reguler"). */
+	description?: string;
+	sku?: string;
+	quantity: number;
+	/** Unit weight in grams. */
+	weightGrams: number;
+}
+
 /**
  * Everything a printed shipping label needs from the carrier side. The print station combines it with core's order
  * data. No prices: labels never show the price or the shipping fee.
@@ -138,7 +149,13 @@ export interface LabelData {
 	barcode: { value: string; symbology: "code128" | "code39" | "qr" | "datamatrix" };
 	courierCode: string;
 	courierName: string;
+	/** Carrier service code ("reg", "yes"), next to the display name below. Since contract 0.2.0. */
+	serviceCode?: string;
 	serviceName: string;
+	/** Total parcel weight in grams (unit weight times quantity, summed), as booked. Since contract 0.2.0. */
+	weightGrams?: number;
+	/** Parcel lines as booked with the carrier. Since contract 0.2.0. */
+	items?: LabelItem[];
 	/** Sort or routing code printed big for the hub (when the carrier returns one). */
 	routingCode?: string;
 	/** Origin and destination hub codes, when known. */

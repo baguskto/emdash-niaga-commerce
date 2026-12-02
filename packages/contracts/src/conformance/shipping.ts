@@ -132,6 +132,13 @@ export function describeShippingProviderConformance(t: TestApi, h: ShippingConfo
 			check(label.waybill.length > 0, "label data needs a waybill");
 			check(["code128", "code39", "qr", "datamatrix"].includes(label.barcode.symbology), "unknown barcode symbology");
 			check(label.barcode.value.length > 0, "barcode value must not be empty");
+			if (label.serviceCode !== undefined) check(label.serviceCode.length > 0, "label serviceCode, when given, must not be empty");
+			if (label.weightGrams !== undefined) check(isInt(label.weightGrams) && label.weightGrams >= 0, "label weightGrams must be a non-negative integer");
+			for (const item of label.items ?? []) {
+				check(item.name.length > 0, "a label item needs a name");
+				check(isInt(item.quantity) && item.quantity >= 1, "a label item quantity must be a positive integer");
+				check(isInt(item.weightGrams) && item.weightGrams >= 0, "a label item weight must be a non-negative integer of grams");
+			}
 			if (p.capabilities.cancel) {
 				const cancelled = await p.cancel!(rt, booking.providerShipmentId, "conformance");
 				check(SHIPMENT_STATUSES.includes(cancelled.status), "cancel must answer a ShipmentStatus");
