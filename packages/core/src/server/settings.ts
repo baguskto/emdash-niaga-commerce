@@ -49,6 +49,8 @@ export interface StoreSettings {
 	accounts: { googleClientId: string | null };
 	/** Ship days and cut-off for the arrival estimate ("paid before 17:00, Monday to Saturday"). */
 	dispatch: { cutoffHour: number; shipDays: number[] };
+	/** Storefront paths the theme serves, used in invoice return links, emails and voucher cards. */
+	paths: { order: string; voucher: string; account: string };
 }
 
 export const DEFAULT_SETTINGS: StoreSettings = {
@@ -76,6 +78,7 @@ export const DEFAULT_SETTINGS: StoreSettings = {
 	feeModule: { enabled: false, statementPrefix: "NF" },
 	accounts: { googleClientId: null },
 	dispatch: { cutoffHour: 17, shipDays: [1, 2, 3, 4, 5, 6] },
+	paths: { order: "/orders/{code}?t={token}", voucher: "/v/{code}", account: "/account" },
 };
 
 export type DeepPartial<T> = { [K in keyof T]?: T[K] extends (infer U)[] ? U[] : T[K] extends object | null ? DeepPartial<NonNullable<T[K]>> | null : T[K] };
@@ -141,6 +144,8 @@ export function validateSettings(s: StoreSettings): StoreSettings {
 	if (fs && (!Number.isInteger(fs.minSpend) || fs.minSpend < 0 || !Number.isInteger(fs.maxDiscount) || fs.maxDiscount <= 0)) throw bad("programme.freeShipping");
 	if (!Number.isInteger(s.dispatch.cutoffHour) || s.dispatch.cutoffHour < 0 || s.dispatch.cutoffHour > 23) throw bad("dispatch.cutoffHour");
 	if (!/^https?:\/\//.test(s.siteUrl)) throw bad("siteUrl");
+	if (!s.paths.order.startsWith("/") || !s.paths.order.includes("{code}") || !s.paths.order.includes("{token}")) throw bad("paths.order");
+	if (!s.paths.voucher.startsWith("/") || !s.paths.voucher.includes("{code}")) throw bad("paths.voucher");
 	s.siteUrl = s.siteUrl.replace(/\/+$/, "");
 	s.shipping.couriers = s.shipping.couriers.map((c) => c.trim().toLowerCase()).filter((c) => /^[a-z0-9_-]{2,20}$/.test(c));
 	s.notifications.adminEmails = s.notifications.adminEmails.map((e) => e.trim().toLowerCase()).filter((e) => e.includes("@"));
