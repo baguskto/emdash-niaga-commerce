@@ -77,7 +77,8 @@
 		"gen": "node scripts/gen-migrations.mjs",
 		"build": "node scripts/gen-migrations.mjs --check && rm -rf dist && tsc -p tsconfig.build.json",
 		"typecheck": "node scripts/gen-migrations.mjs --check && tsc -p tsconfig.json",
-		"test": "vitest run"
+		"test": "vitest run",
+		"prepack": "rm -rf dist && tsc -p tsconfig.build.json"
 	},
 	"peerDependencies": {
 		"astro": ">=7.4.0 <8",
