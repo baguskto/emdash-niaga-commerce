@@ -1,0 +1,65 @@
+{
+  "name": "emdash-niaga-commerce-contracts",
+  "version": "0.1.0",
+  "description": "Contracts between the Niaga commerce plugins for EmDash: payment, shipping, print and notification providers, commerce events, and the cross-plugin registry. Includes testing mocks and contract conformance suites.",
+  "license": "MIT",
+  "author": "Bagus Kurnianto Labamu",
+  "type": "module",
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/baguskto/emdash-niaga-commerce.git",
+    "directory": "packages/contracts"
+  },
+  "homepage": "https://github.com/baguskto/emdash-niaga-commerce/tree/main/packages/contracts#readme",
+  "bugs": "https://github.com/baguskto/emdash-niaga-commerce/issues",
+  "keywords": [
+    "emdash",
+    "emdash-plugin",
+    "ecommerce",
+    "indonesia",
+    "niaga",
+    "commerce",
+    "contracts",
+    "payments",
+    "shipping"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./testing": {
+      "types": "./dist/testing/index.d.ts",
+      "import": "./dist/testing/index.js"
+    },
+    "./conformance": {
+      "types": "./dist/conformance/index.d.ts",
+      "import": "./dist/conformance/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src",
+    "CHANGELOG.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "prepare": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
