@@ -376,7 +376,7 @@ function OrderDetail({ id }: { id: number }) {
 										</p>
 									)}
 								</Panel>
-								<Panel title={t("order.shipments")} actions={live && ["confirmed", "allocated", "needs_check", "booking"].includes(live.status) ? (
+								<Panel title={t("order.shipments")} actions={live && ["paid", "packing", "ready_to_ship", "problem"].includes(o.status) && ["confirmed", "allocated", "needs_check", "booking"].includes(live.status) ? (
 									<button type="button" className="ng-small ng-danger" disabled={action.busy} onClick={() => act("cancel_shipment", { reason: "store" })}>
 										{t("order.cancel_shipment")}
 									</button>
@@ -429,7 +429,7 @@ function OrderDetail({ id }: { id: number }) {
 									<p className="ng-wrap">{a.line1}</p>
 									<p className="ng-muted">
 										{a.area_label}
-										{a.postal_code ? ` ${a.postal_code}` : ""}
+										{a.postal_code && !a.area_label.includes(a.postal_code) ? ` ${a.postal_code}` : ""}
 									</p>
 									{typeof o.customer_email === "string" && <p className="ng-muted">{o.customer_email}</p>}
 								</Panel>
@@ -569,7 +569,7 @@ function OrderDialog({ kind, address, busy, onClose, onSubmit }: { kind: "addres
 }
 
 interface LabelDoc {
-	label: { waybill: string; courierName: string; serviceName: string; routingCode?: string; weightGrams?: number; items?: { name: string; qty: number }[]; carrierMarks?: string[] };
+	label: { waybill: string; courierName: string; serviceName: string; routingCode?: string; weightGrams?: number; items?: { name: string; description?: string; quantity: number }[]; carrierMarks?: string[] };
 	previousPrints: number;
 }
 
@@ -612,8 +612,11 @@ function LabelCard({ orderId }: { orderId: number }) {
 					)}
 					{doc.label.items?.map((i, k) => (
 						<Fragment key={k}>
-							<dt className="ng-wrap">{i.name}</dt>
-							<dd>{i.qty}</dd>
+							<dt className="ng-wrap">
+								{i.name}
+								{i.description ? ` (${i.description})` : ""}
+							</dt>
+							<dd>{i.quantity}x</dd>
 						</Fragment>
 					))}
 				</dl>

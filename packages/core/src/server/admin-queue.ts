@@ -269,7 +269,7 @@ export async function orderDetail(db: Db, id: number) {
 	if (!order) return null;
 	const [items, events, shipments, payments, returns, refunds, tracking] = await Promise.all([
 		all(db, "SELECT * FROM niaga_order_items WHERE order_id = ? ORDER BY id", id),
-		all(db, "SELECT type, message, actor, created_at FROM niaga_order_events WHERE order_id = ? ORDER BY created_at, id", id),
+		all(db, "SELECT type, key, params, message, actor, created_at FROM niaga_order_events WHERE order_id = ? ORDER BY created_at, id", id),
 		all(db, "SELECT id, kind, provider, claim_key, provider_shipment_id, courier_code, courier_service, waybill, tracking_url, status, provider_status, price, label_printed_at, label_print_count, created_at FROM niaga_shipments WHERE order_id = ? ORDER BY id", id),
 		all(db, "SELECT id, provider, provider_invoice_id, link, status, method, method_family, amount, fee, paid_at, last_checked_at, created_at FROM niaga_payments WHERE order_id = ? ORDER BY id", id),
 		all(db, "SELECT * FROM niaga_returns WHERE order_id = ? ORDER BY id", id),

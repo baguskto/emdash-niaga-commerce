@@ -127,7 +127,12 @@ const routes = {
 		if (!d) throw PluginRouteError.notFound();
 		const shipments = d.shipments as { status: string; waybill: string | null; label_printed_at: string | null }[];
 		const live = shipments.filter((s) => !["cancelled", "rejected"].includes(s.status)).at(-1);
-		return { ...d, next: nextStep({ status: String(d.order.status), waybill: live?.waybill ?? null, printed_at: live?.label_printed_at ?? null, shipment_status: live?.status ?? null }) };
+		// Timeline lines are stored as key and params, so they read in the admin's language; old rows keep their text.
+		const events = (d.events as { type: string; key: string | null; params: string | null; message: string; actor: string | null; created_at: string }[]).map(({ key, params, ...e }) => ({
+			...e,
+			message: key ? t(me.locale, key as MessageKey, params ? (JSON.parse(params) as Record<string, string | number>) : {}) : e.message,
+		}));
+		return { ...d, events, next: nextStep({ status: String(d.order.status), waybill: live?.waybill ?? null, printed_at: live?.label_printed_at ?? null, shipment_status: live?.status ?? null }) };
 	}),
 
 	/** The carrier label data of the live shipment (fetched from the carrier once, then kept), for printing by hand. */
